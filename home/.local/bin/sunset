@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# rychlé přepnutí na profil sunset
+exec "$HOME/.local/share/hyprtheme/bin/theme-apply" sunset "$@"

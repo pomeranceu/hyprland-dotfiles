@@ -1,0 +1,117 @@
+// hyprtheme · profil {{$NAME}} – VYGENEROVÁNO z původního showcase.jsonc (theme-apply)
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "{{$FF_LOGO_TYPE}}", {{$FF_LOGO_SIZE_HOME}}
+    "source": "{{$FF_LOGO_SRC}}",
+    "color": { "1": "{{accent}}", "2": "{{fg}}", "3": "{{bg}}", "4": "{{accent2}}", "5": "{{accent3}}", "6": "{{gold}}" },
+    "padding": {
+      "top": {{$FF_LOGO_PAD_HOME}},
+      "left": 2,
+      "right": 2
+    }
+  },
+  "display": {
+    "separator": ": ",
+    "color": {
+      "keys": "{{accent}}",
+      "title": "{{accent}}",
+      "separator": "{{overlay}}",
+      "output": "{{fg}}"
+    },
+    "key": {
+      "width": 16,
+      "type": "string"
+    }
+  },
+  "modules": [
+    {
+      "type": "title",
+      "format": "{##{{accent:hex}}}{user-name}@{host-name}{#}"
+    },
+    {
+      "type": "custom",
+      "format": "{##{{accent:hex}}}╭──── SYSTEM ─────────────╮{#}"
+    },
+    {
+      "type": "os",
+      "key": "OS",
+      "format": "{name} {arch}"
+    },
+    {
+      "type": "host",
+      "key": "Model",
+      "format": "{family}"
+    },
+    "kernel",
+    "uptime",
+    "packages",
+    "shell",
+    {
+      "type": "custom",
+      "format": "{##{{accent:hex}}}├──── DESKTOP ────────────┤{#}"
+    },
+    "de",
+    "wm",
+    "theme",
+    "icons",
+    "font",
+    "terminal",
+    {
+      "type": "terminalfont",
+      "key": "Term font",
+      "format": "{name} ({size})"
+    },
+    {
+      "type": "custom",
+      "format": "{##{{accent:hex}}}├──── HARDWARE ───────────┤{#}"
+    },
+    {
+      "type": "display",
+      "key": "Screen",
+      "format": "{width}x{height} @ {refresh-rate} Hz"
+    },
+    {
+      "type": "cpu",
+      "key": "CPU",
+      "format": "{name}"
+    },
+    {
+      "type": "gpu",
+      "key": "GPU",
+      "format": "{name}"
+    },
+    {
+      "type": "memory",
+      "key": "Memory",
+      "format": "{used} / {total} ({percentage})"
+    },
+    {
+      "type": "swap",
+      "key": "Swap",
+      "format": "{used} / {total} ({percentage})"
+    },
+    {
+      "type": "disk",
+      "key": "Disk",
+      "format": "{size-used} / {size-total} ({size-percentage})"
+    },
+    {
+      "type": "custom",
+      "format": "{##{{accent:hex}}}├──── NETWORK ────────────┤{#}"
+    },
+    {
+      "type": "localip",
+      "key": "IPv4",
+      "format": "{ipv4}"
+    },
+    {
+      "type": "custom",
+      "format": "{##{{accent:hex}}}╰──── COLORS ─────────────╯{#}"
+    },
+    {
+      "type": "custom",
+      "format": "{#bright_black}●{#} {#red}●{#} {#green}●{#} {#yellow}●{#} {#blue}●{#} {#magenta}●{#} {#cyan}●{#} {#white}●{#}  {#bright_red}●{#} {#bright_green}●{#} {#bright_yellow}●{#} {#bright_blue}●{#} {#bright_magenta}●{#} {##{{accent:hex}}}●{#} {#bright_white}●{#}"
+    }
+  ]
+}

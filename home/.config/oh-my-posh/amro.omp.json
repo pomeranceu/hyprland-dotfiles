@@ -1,0 +1,71 @@
+{
+  "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+  "version": 4,
+  "final_space": true,
+  "blocks": [
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "segments": [
+        {
+          "type": "session",
+          "style": "powerline",
+          "leading_powerline_symbol": "",
+          "powerline_symbol": "",
+          "foreground": "#1a1b26",
+          "background": "#7dcfff",
+          "template": "  {{ .UserName }}@{{ .HostName }} "
+        },
+        {
+          "type": "path",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "foreground": "#1a1b26",
+          "background": "#e0af68",
+          "template": "  {{ .Path }} ",
+          "options": {
+            "style": "full",
+            "folder_separator_icon": " / "
+          }
+        },
+        {
+          "type": "git",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "foreground": "#1a1b26",
+          "background": "#f7768e",
+          "template": " {{ .UpstreamIcon }}{{ .HEAD }}{{ if .Working.Changed }} *{{ end }} ",
+          "options": {
+            "fetch_upstream_icon": true
+          }
+        },
+        {
+          "type": "time",
+          "style": "powerline",
+          "leading_diamond": "",
+          "trailing_diamond": "",
+          "foreground": "#1a1b26",
+          "background": "#bb9af7",
+          "template": "  {{ .CurrentDate | date .Format }} ",
+          "options": {
+            "time_format": "15:04"
+          },
+          "powerline_symbol": ""
+        }
+      ]
+    },
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "newline": true,
+      "segments": [
+        {
+          "type": "text",
+          "style": "plain",
+          "foreground": "#9ece6a",
+          "template": "❯ "
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+// Nature – měkké oblé pilulky, plochy jako tečky
+{
+  "position": "top", "height": 34, "margin-top": 8, "margin-left": 14, "margin-right": 14, "spacing": 8,
+  "modules-left":   ["custom/logo", "custom/profile", "custom/music"],
+  "modules-center": ["custom/home", "hyprland/workspaces"],
+  "modules-right":  ["tray", "custom/cpu", "custom/memory", "custom/temperature", "network", "pulseaudio", "battery", "clock", "custom/power"],
+  "hyprland/workspaces": { "format": "{icon}", "format-icons": { "active": "", "empty": "", "default": "" }, "sort-by": "number", "all-outputs": true, "persistent-workspaces": { "*": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }, "ignore-workspaces": ["^11$"], "on-click": "activate", "enable-bar-scroll": false }
+}

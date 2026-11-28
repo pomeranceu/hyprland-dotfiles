@@ -1,0 +1,17 @@
+/* Neon: plný pruh, zářící spodní linka, hranaté tlačítka */
+window#waybar {
+    background: {{bg:rgba:0.90}};
+    border-bottom: 2px solid {{accent}};
+    box-shadow: 0 2px 14px {{accent:rgba:0.45}};
+}
+.modules-left, .modules-center, .modules-right { background: transparent; border: none; }
+#workspaces button { border-radius: 2px; }
+#workspaces button.active {
+    background: {{accent}};
+    color: {{bg}};
+    box-shadow: 0 0 12px {{accent:rgba:0.8}};
+    border-radius: 2px;
+}
+#custom-home.active { background: {{accent}}; color: {{bg}}; border-radius: 2px; }
+#custom-logo { color: {{accent}}; text-shadow: 0 0 8px {{accent}}; }
+#custom-profile, #clock { color: {{accent2}}; }

@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""ascii [neko|waifu|kitsune|husbando] [-m] – náhodný anime obrázek jako barevné ASCII.
+
+Obrázek stáhne z nekos.best (jen SFW), převede přes ImageMagick a vykreslí do velikosti terminálu.
+-m = černobíle (bez barev). Bez internetu ukáže náhodný obrázek z lokální sbírky.
+"""
+import json
+import os
+import random
+import shutil
+import subprocess
+import sys
+import urllib.request
+
+CATEGORIES = ["neko", "waifu", "kitsune", "husbando"]
+RAMP = " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
+LOCAL_DIR = os.path.expanduser("~/Downloads/img asci/ascii")
+
+
+def fetch(category):
+    req = urllib.request.Request(f"https://nekos.best/api/v2/{category}",
+                                 headers={"User-Agent": "ascii-terminal/1.0"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        item = json.load(r)["results"][0]
+    req = urllib.request.Request(item["url"], headers={"User-Agent": "ascii-terminal/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        return r.read(), item
+
+
+def to_ppm(data, cols, rows):
+    # Znak v terminálu je zhruba 2× vyšší než široký → výšku obrázku polovičíme.
+    out = subprocess.run(
+        ["magick", "-", "-background", "black", "-flatten", "-auto-level",
+         "-resize", f"{cols}x{rows * 2}", "-resize", "100%x50%!", "ppm:-"],
+        input=data, capture_output=True, check=True).stdout
+    # Hlavička P6: magic, šířka, výška, maxval oddělené bílými znaky.
+    parts, pos = [], 0
+    while len(parts) < 4:
+        while out[pos:pos + 1].isspace():
+            pos += 1
+        start = pos
+        while not out[pos:pos + 1].isspace():
+            pos += 1
+        parts.append(out[start:pos])
+    w, h = int(parts[1]), int(parts[2])
+    return w, h, out[pos + 1:]
+
+
+def render(w, h, pixels, color):
+    lines = []
+    for y in range(h):
+        line, prev = [], None
+        for x in range(w):
+            i = (y * w + x) * 3
+            r, g, b = pixels[i], pixels[i + 1], pixels[i + 2]
+            lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+            ch = RAMP[min(len(RAMP) - 1, int(lum * len(RAMP)))]
+            if color and ch != " ":
+                if (r, g, b) != prev:
+                    line.append(f"\033[38;2;{r};{g};{b}m")
+                    prev = (r, g, b)
+            line.append(ch)
+        lines.append("".join(line) + ("\033[0m" if color else ""))
+    return "\n".join(lines)
+
+
+def main():
+    args = sys.argv[1:]
+    if any(a in ("-h", "--help") for a in args):
+        print(__doc__.strip())
+        return
+    color = "-m" not in args
+    names = [a for a in args if a in CATEGORIES]
+    category = names[0] if names else random.choice(CATEGORIES[:3])
+    size = shutil.get_terminal_size((100, 40))
+    cols, rows = size.columns, size.lines - 3
+    try:
+        data, item = fetch(category)
+        w, h, pixels = to_ppm(data, cols, rows)
+    except Exception as e:  # bez internetu / chyba API → lokální sbírka
+        files = [f for f in os.listdir(LOCAL_DIR) if f.endswith(".txt")] if os.path.isdir(LOCAL_DIR) else []
+        if not files:
+            sys.exit(f"ascii: obrázek se nepodařilo stáhnout ({e})")
+        with open(os.path.join(LOCAL_DIR, random.choice(files)), encoding="utf-8", errors="replace") as f:
+            print(f.read())
+        return
+    print(render(w, h, pixels, color))
+    artist = item.get("artist_name") or item.get("anime_name") or ""
+    print(f"\033[2m{category}{' · ' + artist if artist else ''}\033[0m")
+    url = item.get("url", "")
+    if url:  # OSC 8 = klikatelný odkaz v kitty
+        print(f"\033]8;;{url}\033\\\033[4;36m{url}\033[0m\033]8;;\033\\")
+
+
+if __name__ == "__main__":
+    main()

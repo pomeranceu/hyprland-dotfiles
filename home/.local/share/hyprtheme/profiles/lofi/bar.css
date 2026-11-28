@@ -1,0 +1,14 @@
+/* Lo-fi: měkké matné ostrůvky, žádné ostré hrany */
+.modules-left, .modules-center, .modules-right {
+    border: none;
+    background: {{bg:rgba:0.62}};
+    box-shadow: 0 4px 14px {{bg:rgba:0.45}};
+}
+#workspaces button.active {
+    background: {{accent:rgba:0.22}};
+    color: {{accent}};
+    box-shadow: inset 0 0 0 1px {{accent:rgba:0.55}};
+}
+#custom-home.active { background: {{accent:rgba:0.22}}; color: {{accent}}; }
+#custom-logo, #custom-profile { color: {{accent}}; }
+#clock { color: {{accent2}}; }

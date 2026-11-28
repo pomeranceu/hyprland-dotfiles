@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# theme-current [--waybar] – vypíše aktivní profil (pro Waybar jako JSON)
+source "$HOME/.local/share/hyprtheme/lib/common.sh"
+p=$(ht_current_profile)
+icon=$(grep -E '^ICON=' "$HT_PROFILES/$p/profile.env" 2>/dev/null | cut -d= -f2- | tr -d '"')
+wp=$(cat "$HT_STATE/current-wallpaper" 2>/dev/null)
+if [[ "${1:-}" == "--waybar" ]]; then
+    python3 -c 'import json,sys; print(json.dumps({"text": sys.argv[1]+"  "+sys.argv[2], "tooltip": "Designový profil: "+sys.argv[2]+"\nTapeta: "+sys.argv[3]+"\n\nKlik: přepnout profil\nPravý klik: vybrat tapetu", "class": sys.argv[2]}, ensure_ascii=False))' "${icon:-✿}" "$p" "$(basename "$wp")"
+else
+    echo "$p"
+fi

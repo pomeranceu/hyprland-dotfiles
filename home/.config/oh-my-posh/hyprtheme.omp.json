@@ -1,0 +1,108 @@
+{
+  "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+  "version": 4,
+  "final_space": true,
+  "console_title_template": "{{ .Folder }}",
+  "blocks": [
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "segments": [
+        {
+          "type": "text",
+          "style": "plain",
+          "foreground": "#3d4a53",
+          "template": "╭─"
+        },
+        {
+          "type": "session",
+          "style": "diamond",
+          "leading_diamond": "",
+          "trailing_diamond": "",
+          "foreground": "#08141d",
+          "background": "#63d89f",
+          "template": "󰌪 {{ .UserName }} "
+        },
+        {
+          "type": "path",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "foreground": "#e9eff4",
+          "background": "#202d37",
+          "template": "  {{ .Path }} ",
+          "options": {
+            "style": "agnoster_short",
+            "max_depth": 3,
+            "folder_separator_icon": "  ",
+            "home_icon": "~"
+          }
+        },
+        {
+          "type": "git",
+          "style": "powerline",
+          "powerline_symbol": "",
+          "foreground": "#08141d",
+          "background": "#82ccee",
+          "background_templates": ["{{ if or (.Working.Changed) (.Staging.Changed) }}#f0c871{{ end }}"],
+          "template": "  {{ .HEAD }}{{ if .Working.Changed }} ●{{ end }}{{ if gt .Ahead 0 }} ↑{{ .Ahead }}{{ end }}{{ if gt .Behind 0 }} ↓{{ .Behind }}{{ end }} ",
+          "options": { "fetch_status": true }
+        },
+        {
+          "type": "text",
+          "style": "plain",
+          "foreground": "#202d37",
+          "template": ""
+        }
+      ]
+    },
+    {
+      "type": "prompt",
+      "alignment": "right",
+      "segments": [
+        {
+          "type": "executiontime",
+          "style": "plain",
+          "foreground": "#f0c871",
+          "template": " 󱦟 {{ .FormattedMs }} ",
+          "options": { "threshold": 2000, "style": "round" }
+        },
+        {
+          "type": "status",
+          "style": "plain",
+          "foreground": "#f18a74",
+          "template": " ✘ {{ .Code }} "
+        },
+        {
+          "type": "time",
+          "style": "diamond",
+          "leading_diamond": "",
+          "trailing_diamond": "",
+          "foreground": "#bdc5cb",
+          "background": "#132029",
+          "template": "󰥔 {{ .CurrentDate | date .Format }}",
+          "options": { "time_format": "15:04" }
+        }
+      ]
+    },
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "newline": true,
+      "segments": [
+        {
+          "type": "text",
+          "style": "plain",
+          "foreground": "#3d4a53",
+          "template": "╰─"
+        },
+        {
+          "type": "text",
+          "style": "plain",
+          "foreground": "#63d89f",
+          "foreground_templates": ["{{ if gt .Code 0 }}#f18a74{{ end }}"],
+          "template": "❯"
+        }
+      ]
+    }
+  ]
+}

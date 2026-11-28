@@ -1,0 +1,140 @@
+/* hyprtheme · profil {{$NAME}} – VYGENEROVÁNO (theme-apply), needitovat ručně.
+   Základní styl panelu; za ním následuje styl profilu (profiles/<profil>/bar.css). */
+
+@define-color bg       {{bg}};
+@define-color surface  {{surface}};
+@define-color surface2 {{surface2}};
+@define-color overlay  {{overlay}};
+@define-color muted    {{muted}};
+@define-color fg_dim   {{fg_dim}};
+@define-color fg       {{fg}};
+@define-color accent   {{accent}};
+@define-color accent2  {{accent2}};
+@define-color accent3  {{accent3}};
+@define-color gold     {{gold}};
+@define-color red      {{red}};
+@define-color green    {{green}};
+
+* {
+    font-family: "FantasqueSansM Nerd Font Propo", "JetBrainsMono Nerd Font Propo", sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    min-height: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+window#waybar {
+    background: transparent;
+    color: @fg;
+}
+
+/* --- ostrůvky ------------------------------------------------------------ */
+.modules-left, .modules-center, .modules-right {
+    background: {{bg:rgba:0.66}};
+    border: 1px solid {{accent:rgba:0.22}};
+    border-radius: {{$BAR_RADIUS}}px;
+    padding: 2px 5px;
+    margin: 0 6px;
+}
+#network { font-size: 16px; }
+
+#custom-logo, #custom-user, #custom-home, #custom-profile, #window, #mpris, #custom-music, #clock, #custom-date,
+#custom-cpu, #custom-memory, #custom-temperature, #battery, #backlight,
+#network, #bluetooth, #pulseaudio, #tray, #custom-power {
+    padding: 0 7px;
+    margin: 3px 1px;
+    border-radius: {{$BAR_INNER_RADIUS}}px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+#custom-logo:hover, #custom-user:hover, #custom-profile:hover, #mpris:hover, #custom-music:hover, #clock:hover,
+#custom-cpu:hover, #custom-memory:hover, #custom-temperature:hover, #battery:hover, #backlight:hover,
+#network:hover, #bluetooth:hover, #pulseaudio:hover, #custom-power:hover {
+    background: {{fg:rgba:0.08}};
+}
+
+#custom-logo     { color: @accent; font-size: 17px; padding: 0 10px 0 9px; }
+#custom-user     { color: @fg; }
+#custom-profile  { color: @accent2; }
+#window          { color: @fg_dim; font-weight: 600; }
+#mpris, #custom-music           { color: @fg_dim; font-weight: 600; }
+#mpris.playing, #custom-music.playing   { color: @fg; }
+#clock           { color: @fg; font-weight: 800; }
+#custom-date     { color: @fg_dim; }
+
+#custom-cpu         { color: @accent3; }
+#custom-memory      { color: @accent2; }
+#custom-temperature { color: @gold; }
+#network            { color: @accent3; }
+#bluetooth          { color: @accent2; }
+#pulseaudio         { color: @accent; }
+#pulseaudio.muted   { color: @muted; }
+#backlight          { color: @gold; }
+#battery            { color: @green; }
+#battery.warning:not(.charging)  { color: @gold; }
+#battery.critical:not(.charging) { color: @red; }
+#network.disconnected { color: @muted; }
+
+#custom-power {
+    color: @red;
+    font-size: 15px;
+    padding: 0 11px;
+}
+#custom-power:hover { background: {{red:rgba:0.18}}; }
+
+#tray { padding: 0 8px; }
+#tray > .needs-attention { background: {{red:rgba:0.25}}; border-radius: 8px; }
+
+/* --- pracovní plochy ------------------------------------------------------ */
+#custom-home {
+    color: @fg_dim;
+    font-size: 16px;
+    padding: 0 9px;
+}
+#custom-home.active {
+    color: @bg;
+    background: linear-gradient(90deg, @accent, @accent2);
+}
+#custom-home:hover { color: @accent; background: {{accent:rgba:0.14}}; }
+
+#workspaces { margin: 0 2px; }
+#workspaces button {
+    color: @fg_dim;
+    background: transparent;
+    padding: 0 7px;
+    margin: 4px 1px;
+    min-width: 14px;
+    border-radius: {{$BAR_INNER_RADIUS}}px;
+    transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#workspaces button.empty { color: @overlay; }
+#workspaces button:hover {
+    color: @accent;
+    background: {{accent:rgba:0.14}};
+}
+#workspaces button.active {
+    color: @bg;
+    background: linear-gradient(90deg, @accent, @accent2);
+    padding: 0 15px;
+}
+#workspaces button.urgent {
+    color: @bg;
+    background: @red;
+}
+
+/* --- tooltip ------------------------------------------------------------- */
+tooltip {
+    background: {{bg:rgba:0.92}};
+    border: 1px solid {{accent:rgba:0.35}};
+    border-radius: 12px;
+}
+tooltip label {
+    color: @fg;
+    font-weight: 600;
+    padding: 4px 6px;
+}
+
+/* ===== styl profilu ======================================================== */

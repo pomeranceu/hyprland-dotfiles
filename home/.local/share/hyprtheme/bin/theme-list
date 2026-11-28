@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# theme-list – zobrazí designové profily a dostupné zálohy
+set -euo pipefail
+source "$HOME/.local/share/hyprtheme/lib/common.sh"
+cur=$(ht_current_profile)
+printf '\n%s%s  Designové profily%s\n' "$c_bold" "$c_acc" "$c_reset"
+for p in "$HT_PROFILES"/*/; do
+    p=${p%/}; name=$(basename "$p")
+    desc=$(grep -E '^DESCRIPTION=' "$p/profile.env" 2>/dev/null | cut -d= -f2- | tr -d '"')
+    mark="  "; [[ "$name" == "$cur" ]] && mark="${c_ok}● ${c_reset}"
+    printf '  %s%-10s %s%s%s\n' "$mark" "$name" "$c_dim" "$desc" "$c_reset"
+done
+printf '  %saktivní: %s%s\n' "$c_dim" "$cur" "$c_reset"
+if [[ "${1:-}" == --styles ]]; then   # jen styly (příkaz `theme`)
+    printf '\n  %spřepnutí: napiš název stylu, např. %s%s\n\n' "$c_dim" "$cur" "$c_reset"
+    exit 0
+fi
+
+printf '\n%s%s  Zálohy%s  %s(%s)%s\n' "$c_bold" "$c_acc" "$c_reset" "$c_dim" "$HT_BACKUPS" "$c_reset"
+orig=$(readlink "$HT_BACKUPS/ORIGINAL" 2>/dev/null || true)
+i=0
+while IFS= read -r d; do
+    ((i++)) || true
+    n=$(basename "$d")
+    tag=""; [[ "$n" == "$orig" ]] && tag=" ${c_ok}[ORIGINÁL]${c_reset}"
+    printf '  %s%3d%s  %-40s %sprofil: %s%s%s\n' "$c_info" "$i" "$c_reset" "$n" "$c_dim" "$(ht_meta "$d" PROFILE)" "$c_reset" "$tag"
+done < <(ht_backup_dirs)
+((i)) || echo "  (zatím žádné zálohy)"
+echo
+echo "  theme-apply <profil>      přepne profil"
+echo "  theme-restore original    vrátí úplně původní desktop"
+echo "  theme-restore <č.|název>  obnoví vybranou zálohu"
+echo

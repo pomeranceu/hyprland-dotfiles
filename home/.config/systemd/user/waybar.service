@@ -1,0 +1,8 @@
+[Unit]
+Description=Waybar status bar
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/waybar -c %h/.config/waybar/config.jsonc -s %h/.config/waybar/style.css
+Restart=always
+RestartSec=2

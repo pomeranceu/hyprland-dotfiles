@@ -1,0 +1,8 @@
+// Crimson – jeden plovoucí pruh, zlaté linky, římské číslice
+{
+  "position": "top", "height": 32, "margin-top": 6, "margin-left": 10, "margin-right": 10, "spacing": 4,
+  "modules-left":   ["custom/logo", "custom/user", "custom/home", "hyprland/workspaces"],
+  "modules-center": ["clock", "custom/date"],
+  "modules-right":  ["custom/music", "tray", "custom/cpu", "custom/memory", "custom/temperature", "backlight", "network", "bluetooth", "pulseaudio", "battery", "custom/profile", "custom/power"],
+  "hyprland/workspaces": { "format": "{icon}", "format-icons": { "1": "I", "2": "II", "3": "III", "4": "IV", "5": "V", "6": "VI", "7": "VII", "8": "VIII", "9": "IX", "10": "X" }, "sort-by": "number", "all-outputs": true, "persistent-workspaces": { "*": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] }, "ignore-workspaces": ["^11$"], "on-click": "activate", "enable-bar-scroll": false }
+}

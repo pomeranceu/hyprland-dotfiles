@@ -1,0 +1,21 @@
+// Admin – plochý technický pruh přes celou šířku, hranatý, hustý
+{
+  "position": "top",
+  "height": 28,
+  "margin-top": 0,
+  "margin-left": 0,
+  "margin-right": 0,
+  "spacing": 2,
+  "modules-left":   ["custom/logo", "custom/user", "custom/profile", "custom/music"],
+  "modules-center": ["custom/home", "hyprland/workspaces"],
+  "modules-right":  ["tray", "custom/cpu", "custom/memory", "custom/temperature", "backlight", "network", "bluetooth", "pulseaudio", "battery", "clock", "custom/date", "custom/power"],
+  "hyprland/workspaces": {
+    "format": "{name}",
+    "sort-by": "number",
+    "all-outputs": true,
+    "persistent-workspaces": { "*": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+    "ignore-workspaces": ["^11$"],
+    "on-click": "activate",
+    "enable-bar-scroll": false
+  }
+}

@@ -1,0 +1,13 @@
+/* Sunset: skoro průhledné ostrůvky, růžovo-fialový přechod aktivní plochy */
+.modules-left, .modules-center, .modules-right {
+    background: {{bg:rgba:0.45}};
+    border: 1px solid {{accent2:rgba:0.40}};
+}
+#workspaces button.active {
+    background: linear-gradient(90deg, {{accent}}, {{accent3}});
+    color: {{bg}};
+}
+#custom-home.active { background: linear-gradient(90deg, {{accent}}, {{accent3}}); color: {{bg}}; }
+#custom-logo { color: {{accent3}}; }
+#custom-profile { color: {{accent}}; }
+#clock { color: {{gold}}; }

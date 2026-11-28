@@ -1,0 +1,154 @@
+// hyprtheme · profil {{$NAME}} – VYGENEROVÁNO (theme-apply), needitovat ručně.
+// Rozvržení panelu (pořadí modulů, výška, okraje, styl pracovních ploch) je v profilu:
+//   ~/.local/share/hyprtheme/profiles/<profil>/bar.jsonc  →  hyprtheme/profile.jsonc
+{
+  "include": ["~/.config/waybar/hyprtheme/profile.jsonc"],
+  "layer": "top",
+  "exclusive": true,
+  "reload_style_on_change": false,
+
+  "custom/logo": {
+    "format": "󰣇",
+    "tooltip-format": "Aplikace  ·  pravým: designové profily",
+    "on-click": "wofi --show drun",
+    "on-click-right": "~/.local/bin/theme-menu"
+  },
+  "custom/user": {
+    "exec": "/home/pomeranc/.config/waybar/scripts/user-name.py",
+    "return-type": "json",
+    "format": "{}",
+    "interval": "once"
+  },
+  "custom/home": {
+    "exec": "/home/pomeranc/.config/waybar/scripts/home-state.py",
+    "return-type": "json",
+    "format": "{}",
+    "on-click": "/home/pomeranc/.config/waybar/scripts/home-workspace.sh",
+    "tooltip": false,
+    "signal": 5
+  },
+  "custom/profile": {
+    "exec": "~/.local/share/hyprtheme/bin/theme-current --waybar",
+    "return-type": "json",
+    "interval": "once",
+    "signal": 8,
+    "on-click": "~/.local/bin/theme-menu",
+    "on-click-right": "~/.local/bin/theme-wall --pick"
+  },
+  "hyprland/window": {
+    "format": "{title}",
+    "max-length": 42,
+    "separate-outputs": true,
+    "rewrite": { "": "✿ plocha" }
+  },
+  "custom/music": {
+    "exec": "~/.config/waybar/scripts/music-scroll.py",
+    "return-type": "json",
+    "format": "{}",
+    "escape": false,
+    "on-click": "playerctl play-pause",
+    "on-click-right": "playerctl next",
+    "on-scroll-up": "playerctl next",
+    "on-scroll-down": "playerctl previous"
+  },
+  "clock": {
+    "format": "<span color='{{accent}}'>󰥔</span>  {:%H:%M}",
+    "format-alt": "<span color='{{accent}}'>󰃭</span>  {:%d.%m.%Y  ·  %H:%M:%S}",
+    "interval": 1,
+    "tooltip-format": "<tt><small>{calendar}</small></tt>",
+    "calendar": {
+      "mode": "month",
+      "first-day-of-week": 1,
+      "format": {
+        "months":   "<span color='{{accent}}'><b>{}</b></span>",
+        "days":     "<span color='{{fg_dim}}'>{}</span>",
+        "weekdays": "<span color='{{accent3}}'><b>{}</b></span>",
+        "today":    "<span color='{{bg}}' bgcolor='{{accent}}'><b> {} </b></span>"
+      }
+    },
+    "on-click-right": "zenity --calendar --title='Kalendář'"
+  },
+  "custom/date": {
+    "exec": "date +'%d.%m.'",
+    "interval": 60,
+    "format": "<span color='{{accent2}}'>󰃭</span>  {}",
+    "tooltip": false
+  },
+  "custom/cpu": {
+    "exec": "~/.config/waybar/scripts/cpu.sh",
+    "return-type": "json",
+    "format": "{}",
+    "interval": 2,
+    "on-click": "kitty -e btop"
+  },
+  "custom/memory": {
+    "exec": "~/.config/waybar/scripts/memory.sh",
+    "return-type": "json",
+    "format": "{}",
+    "interval": 3,
+    "on-click": "kitty -e btop"
+  },
+  "custom/temperature": {
+    "exec": "~/.config/waybar/scripts/temperature.sh",
+    "return-type": "json",
+    "format": "{}",
+    "interval": 5,
+    "on-click": "kitty -e watch -n 1 sensors"
+  },
+  "battery": {
+    "format": "{icon}  {capacity}%",
+    "format-charging": "󰂄  {capacity}%",
+    "format-icons": ["󰁺", "󰁼", "󰁾", "󰂀", "󰁹"],
+    "states": { "warning": 30, "critical": 15 },
+    "tooltip": true
+  },
+  "backlight": {
+    "format": "{icon}  {percent}%",
+    "format-icons": ["󰃞", "󰃟", "󰃠"],
+    "on-scroll-up": "brightnessctl -e4 -n2 set 5%+",
+    "on-scroll-down": "brightnessctl -e4 -n2 set 5%-",
+    "tooltip-format": "Jas displeje: {percent}%"
+  },
+  "network": {
+    "interval": 2,
+    "format-wifi": "{icon}",
+    "format-icons": ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"],
+    "format-ethernet": "󰈀",
+    "format-disconnected": "󰤭",
+    "tooltip-format-wifi": "{essid}\nSíla signálu: {signalStrength}% ({signaldBm} dBm)\n↓ Stahování: {bandwidthDownBytes}\n↑ Odesílání: {bandwidthUpBytes}\nIP: {ipaddr}",
+    "tooltip-format-ethernet": "Ethernet\n↓ Stahování: {bandwidthDownBytes}\n↑ Odesílání: {bandwidthUpBytes}\nIP: {ipaddr}",
+    "tooltip-format-disconnected": "Wi-Fi není připojená",
+    "on-click": "/home/pomeranc/.config/waybar/scripts/wifi-menu.sh",
+    "on-click-right": "nm-connection-editor"
+  },
+  "bluetooth": {
+    "format": "󰂯",
+    "format-disabled": "󰂲",
+    "format-off": "󰂲",
+    "format-on": "󰂯",
+    "format-connected": "󰂱 {num_connections}",
+    "tooltip-format": "{controller_alias}",
+    "tooltip-format-connected": "{controller_alias}\n{device_enumerate}",
+    "tooltip-format-enumerate-connected": "{device_alias}",
+    "on-click": "blueman-manager"
+  },
+  "pulseaudio": {
+    "format": "{icon}  {volume}%",
+    "format-muted": "󰖁  ztlumeno",
+    "format-icons": { "headphone": "󰋋", "default": ["󰕿", "󰖀", "󰕾"] },
+    "scroll-step": 5,
+    "tooltip-format": "Výstup: {desc}\nHlasitost: {volume}%",
+    "on-click": "pavucontrol",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+  },
+  "tray": {
+    "icon-size": 15,
+    "spacing": 8
+  },
+  "custom/power": {
+    "format": "⏻",
+    "tooltip": true,
+    "tooltip-format": "Nabídka napájení",
+    "on-click": "~/.config/waybar/scripts/power-menu.sh"
+  }
+}

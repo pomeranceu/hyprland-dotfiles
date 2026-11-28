@@ -1,0 +1,14 @@
+# BEGIN HYPRTHEME prompt – oh-my-posh téma podle profilu (původní: amro.omp.json)
+_omp_cfg="$HOME/.config/oh-my-posh/hyprtheme.omp.json"
+[[ -f "$_omp_cfg" ]] || _omp_cfg="$HOME/.config/oh-my-posh/amro.omp.json"
+eval "$(oh-my-posh init bash --config "$_omp_cfg")"; unset _omp_cfg
+# END HYPRTHEME prompt
+# BEGIN HYPRTHEME greeting – fastfetch při otevření okna Kitty
+# vypnutí: GREETING=0 v ~/.config/hyprtheme/settings.env
+if [[ -n "$KITTY_WINDOW_ID" && -z "$HYPRTHEME_GREETED" ]] && command -v fastfetch >/dev/null \
+   && ! grep -qs '^GREETING=0' "$HOME/.config/hyprtheme/settings.env"; then
+    export HYPRTHEME_GREETED=1
+    fastfetch
+    if [[ -f "$HOME/.cache/hyprtheme/notice" ]]; then cat "$HOME/.cache/hyprtheme/notice"; rm -f "$HOME/.cache/hyprtheme/notice"; fi
+fi
+# END HYPRTHEME greeting

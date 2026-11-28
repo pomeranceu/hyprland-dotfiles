@@ -1,0 +1,19 @@
+/* Midnight: jeden plochý pruh, tenká akcentní linka dole */
+window#waybar {
+    background: {{bg:rgba:0.84}};
+    border-bottom: 1px solid {{accent:rgba:0.30}};
+}
+.modules-left, .modules-center, .modules-right {
+    background: transparent;
+    border: none;
+    padding: 0 4px;
+}
+#custom-cpu, #custom-memory, #network, #pulseaudio, #battery, #custom-profile { color: {{fg_dim}}; }
+#workspaces button.active {
+    background: transparent;
+    color: {{accent}};
+    box-shadow: inset 0 -2px {{accent}};
+    border-radius: 0;
+    padding: 0 9px;
+}
+#custom-home.active { background: transparent; color: {{accent}}; box-shadow: inset 0 -2px {{accent}}; border-radius: 0; }

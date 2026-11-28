@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# theme – vypíše dostupné styly (designové profily)
+exec "$HOME/.local/share/hyprtheme/bin/theme-list" --styles

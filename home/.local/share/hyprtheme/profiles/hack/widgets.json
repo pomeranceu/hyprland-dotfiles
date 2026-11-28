@@ -1,0 +1,58 @@
+{
+  "home": [
+    {
+      "type": "clock",
+      "anchor": "top left",
+      "margin": [
+        26,
+        0,
+        0,
+        46
+      ],
+      "mark": "󰚌"
+    },
+    {
+      "type": "calendar",
+      "anchor": "top right",
+      "margin": [
+        22,
+        40,
+        0,
+        0
+      ],
+      "size": [
+        330,
+        236
+      ]
+    }
+  ],
+  "empty": [
+    {
+      "type": "clock",
+      "anchor": "left",
+      "margin": [
+        0,
+        0,
+        0,
+        60
+      ],
+      "greeting": true,
+      "mark": "󰚌"
+    },
+    {
+      "type": "music",
+      "anchor": "bottom left",
+      "margin": [
+        0,
+        0,
+        40,
+        60
+      ],
+      "size": [
+        330,
+        168
+      ],
+      "only_when_playing": true
+    }
+  ]
+}

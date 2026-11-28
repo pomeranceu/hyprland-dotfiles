@@ -1,0 +1,120 @@
+{
+  "home": [
+    {
+      "type": "clock",
+      "anchor": "top left",
+      "margin": [
+        26,
+        0,
+        0,
+        46
+      ],
+      "mark": "󰎈"
+    },
+    {
+      "type": "weather",
+      "anchor": "top right",
+      "margin": [
+        22,
+        40,
+        0,
+        0
+      ],
+      "size": [
+        330,
+        112
+      ]
+    },
+    {
+      "type": "calendar",
+      "anchor": "top right",
+      "margin": [
+        152,
+        40,
+        0,
+        0
+      ],
+      "size": [
+        330,
+        236
+      ]
+    },
+    {
+      "type": "music",
+      "anchor": "top right",
+      "margin": [
+        406,
+        40,
+        0,
+        0
+      ],
+      "size": [
+        330,
+        168
+      ]
+    },
+    {
+      "type": "sysmon",
+      "anchor": "top right",
+      "margin": [
+        592,
+        40,
+        0,
+        0
+      ],
+      "size": [
+        330,
+        168
+      ]
+    },
+    {
+      "type": "ghosts",
+      "anchor": "bottom left",
+      "margin": [
+        0,
+        0,
+        26,
+        730
+      ],
+      "size": [
+        270,
+        84
+      ],
+      "pixel": 4,
+      "colors": [
+        "accent",
+        "accent2",
+        "accent3"
+      ]
+    }
+  ],
+  "empty": [
+    {
+      "type": "clock",
+      "anchor": "left",
+      "margin": [
+        0,
+        0,
+        0,
+        60
+      ],
+      "greeting": true,
+      "mark": "󰎈"
+    },
+    {
+      "type": "music",
+      "anchor": "bottom left",
+      "margin": [
+        0,
+        0,
+        40,
+        60
+      ],
+      "size": [
+        330,
+        168
+      ],
+      "only_when_playing": true
+    }
+  ]
+}

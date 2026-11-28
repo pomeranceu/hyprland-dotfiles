@@ -1,0 +1,14 @@
+/* Nature: bez okrajů, měkký stín, zelený akcent */
+.modules-left, .modules-center, .modules-right {
+    border: none;
+    background: {{bg:rgba:0.55}};
+    box-shadow: 0 3px 12px {{bg:rgba:0.40}};
+}
+#workspaces button { font-size: 11px; padding: 0 6px; }
+#workspaces button.active {
+    background: transparent;
+    color: {{accent}};
+    padding: 0 6px;
+}
+#workspaces button.empty { color: {{overlay}}; }
+#custom-home.active { background: transparent; color: {{accent}}; }

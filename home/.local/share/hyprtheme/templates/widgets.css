@@ -1,0 +1,105 @@
+/* hyprtheme · profil {{$NAME}} – VYGENEROVÁNO (theme-apply). Styl desktopových widgetů. */
+* {
+    font-family: "FantasqueSansM Nerd Font Propo", "JetBrainsMono Nerd Font Propo", sans-serif;
+    color: {{fg}};
+}
+window { background: transparent; }
+
+.card {
+    background: {{bg:rgba:0.58}};
+    border: 1px solid {{accent:rgba:0.22}};
+    border-radius: {{$WIDGET_RADIUS}}px;
+    padding: 16px 18px;
+    box-shadow: inset 0 1px {{fg:rgba:0.05}};
+}
+
+.w-title  { color: {{accent}}; font-weight: 800; font-size: 13px; letter-spacing: 1px; }
+.w-sub    { color: {{muted}}; font-size: 12px; font-weight: 600; }
+
+/* ---------- hodiny ---------- */
+.clock .clock-time {
+    font-size: 92px;
+    font-weight: 800;
+    color: {{fg}};
+    letter-spacing: -2px;
+}
+.clock .clock-sec {
+    font-size: 26px;
+    font-weight: 700;
+    color: {{accent}};
+    margin-bottom: 18px;
+}
+.clock .clock-date {
+    font-size: 21px;
+    font-weight: 700;
+    color: {{accent}};
+    margin-top: -8px;
+}
+.clock .clock-greet {
+    font-size: 15px;
+    font-weight: 600;
+    color: {{fg_dim}};
+    margin-top: 2px;
+}
+.clock.center .clock-time { font-size: 120px; }
+.clock.center .clock-date { font-size: 24px; margin-top: -10px; }
+
+/* ---------- kalendář ---------- */
+.calendar .cal-title {
+    color: {{accent}};
+    font-size: 15px;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+.cal-head { color: {{accent3}}; font-size: 12px; font-weight: 800; padding: 2px 0; }
+.cal-head.weekend { color: {{accent2}}; }
+.cal-day {
+    color: {{fg_dim}};
+    font-size: 13px;
+    font-weight: 600;
+    padding: 3px 0;
+    border-radius: 8px;
+}
+.cal-day.weekend { color: {{accent2}}; }
+.cal-day.other   { color: {{overlay}}; }
+.cal-day.today {
+    color: {{bg}};
+    background: linear-gradient(135deg, {{accent}}, {{accent2}});
+    font-weight: 800;
+}
+
+/* ---------- hudba ---------- */
+.music-title  { font-size: 16px; font-weight: 800; color: {{fg}}; }
+.music-artist { font-size: 13px; font-weight: 600; color: {{accent}}; }
+.music-time   { font-size: 11px; color: {{muted}}; }
+.music-btn {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: {{fg_dim}};
+    font-size: 18px;
+    min-width: 30px;
+    min-height: 26px;
+    padding: 0 4px;
+    border-radius: 9px;
+}
+.music-btn label { color: {{fg_dim}}; }
+.music-btn:hover { background: {{accent:rgba:0.18}}; }
+.music-btn:hover label { color: {{accent}}; }
+.music-btn.play { background: {{accent:rgba:0.20}}; }
+.music-btn.play label { color: {{accent}}; }
+
+/* ---------- systém ---------- */
+.sys-icon { font-size: 15px; }
+.sys-cpu  { color: {{accent}}; }
+.sys-ram  { color: {{accent2}}; }
+.sys-temp { color: {{gold}}; }
+.sys-disk { color: {{accent3}}; }
+.sys-name { color: {{fg_dim}}; font-size: 12px; font-weight: 700; }
+.sys-val  { color: {{fg}}; font-size: 13px; font-weight: 700; }
+
+/* ---------- počasí ---------- */
+.wx-icon  { font-size: 46px; color: {{gold}}; min-width: 56px; }
+.wx-temp  { font-size: 34px; font-weight: 800; color: {{fg}}; }
+.wx-desc  { font-size: 13px; font-weight: 600; color: {{accent}}; }
+.wx-extra { font-size: 12px; font-weight: 600; color: {{muted}}; }

@@ -1,15 +1,15 @@
 -- ╭──────────────────────────────────────────────────────────────╮
--- │  hyprtheme · profil violet
+-- │  hyprtheme · profil neon
 -- │  VYGENEROVÁNO příkazem theme-apply – needitovat ručně.       │
 -- │  Upravuj ~/.local/share/hyprtheme/profiles/<profil>/          │
 -- ╰──────────────────────────────────────────────────────────────╯
 HYPRTHEME = {
-    profile     = "violet",
+    profile     = "neon",
     home_matrix = false,
     matrix_color = "cyan",
     -- okna Home (podíl obrazovky): 40-home.lua je podle toho umístí při otevření; pravidlo se stejným jménem
     -- Hyprland po změně profilu nepřepíše
-    home_ff = { x = 0.03, y = 0.35, w = 0.47, h = 0.60 },
+    home_ff = { x = 0.03, y = 0.35, w = 0.45, h = 0.60 },
     home_mx = { x = 0.70, y = 0.60, w = 0.27, h = 0.33 },
 }
 
@@ -20,21 +20,21 @@ hl.config({
         gaps_out    = 10,
         border_size = 2,
         col = {
-            active_border   = { colors = { "rgba(c9adfded)", "rgba(df98d9ed)", "rgba(98c4fded)" }, angle = 60 },
-            inactive_border = "rgba(49455687)",
+            active_border   = { colors = { "rgba(1995d9ed)", "rgba(098a96ed)", "rgba(93a5f6ed)" }, angle = 90 },
+            inactive_border = "rgba(3f485887)",
         },
     },
     decoration = {
-        rounding         = 10,
+        rounding         = 4,
         rounding_power   = 2.4,
-        active_opacity   = 0.96,
+        active_opacity   = 0.97,
         inactive_opacity = 0.88,
         dim_inactive     = false,
         shadow = {
             enabled      = true,
             range        = 16,
             render_power = 3,
-            color        = 0xab0e0918,
+            color        = 0xab050c1a,
         },
         blur = {
             enabled           = true,
@@ -52,7 +52,7 @@ hl.config({
     misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo   = true,
-        background_color        = 0xff14101f,
+        background_color        = 0xff0a1321,
     },
 })
 
@@ -72,17 +72,17 @@ hl.window_rule({ name = "ht-float-tools", match = { class = "^(pavucontrol|org.p
 -- Domovská plocha (ws 11): rozvržení podle profilu, barvy podle tapety
 hl.window_rule({
     name = "ht-home-fastfetch", match = { class = "^home-fastfetch$" },
-    size = { "monitor_w*0.47", "monitor_h*0.60" },
+    size = { "monitor_w*0.45", "monitor_h*0.60" },
     move = { "monitor_w*0.03", "monitor_h*0.35" },
-    rounding = 10 + 4, border_size = 1,
-    border_color = "rgba(c9adfd99) rgba(df98d966) 45deg",
+    rounding = 4 + 4, border_size = 1,
+    border_color = "rgba(1995d999) rgba(098a9666) 45deg",
 })
 hl.window_rule({
     name = "ht-home-matrix", match = { class = "^home-matrix$" },
     size = { "monitor_w*0.27", "monitor_h*0.33" },
     move = { "monitor_w*0.70", "monitor_h*0.60" },
-    rounding = 10 + 4, border_size = 1,
-    border_color = "rgba(df98d987) rgba(c9adfd54) 45deg",
+    rounding = 4 + 4, border_size = 1,
+    border_color = "rgba(098a9687) rgba(1995d954) 45deg",
 })
 
 -- Zkratky (⌘⇧T, ⌘⇧W) a start widgetů: ~/.config/hypr/local.d/20-keys.lua a 30-hyprtheme.lua

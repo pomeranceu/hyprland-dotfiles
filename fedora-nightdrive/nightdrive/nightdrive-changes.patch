@@ -38,7 +38,7 @@ index 907a858..c46d5fb 100755
    pause)
      for p in "${playing[@]}"; do playerctl -p "$p" pause; done ;;
 diff --git a/config/quickshell/Bar.qml b/config/quickshell/Bar.qml
-index c777fa1..af513a5 100644
+index c777fa1..0fe78ce 100644
 --- a/config/quickshell/Bar.qml
 +++ b/config/quickshell/Bar.qml
 @@ -1,7 +1,9 @@
@@ -99,7 +99,7 @@ index c777fa1..af513a5 100644
          readonly property int laptopWorkspace: 10   // hyprland.lua: LAPTOP_WORKSPACE
          readonly property bool focused: Quickshell.screens.length < 2 || !Hyprland.focusedMonitor
                                          || Hyprland.focusedMonitor.name === modelData.name
-@@ -66,40 +104,213 @@ Variants {
+@@ -66,40 +104,214 @@ Variants {
          // (⌘⌥1–0, hypr/bindings.lua) stays there under its old id with its windows, as Hyprland sends no event for it.
          Row {
              id: leftSide
@@ -252,9 +252,10 @@ index c777fa1..af513a5 100644
 +            property real r: 0
 +            property real prevL: 0
 +            property bool goingRight: true   // jede doprava; nastaví se dřív, než hrany vyrazí (jejich doby na něm závisí)
++            // Obě hrany se změní v jedné události: sloučit do jednoho sync, jinak druhé volání otočí směr
 +            function sync() { goingRight = toL >= prevL; prevL = toL; l = toL; r = toR }
-+            onToLChanged: sync()
-+            onToRChanged: sync()
++            onToLChanged: Qt.callLater(sync)
++            onToRChanged: Qt.callLater(sync)
 +            readonly property int lead: 190  // přední hrana (ms)
 +            readonly property int trail: 320 // zadní hrana
 +            Behavior on l { enabled: wsPill.visible; NumberAnimation { duration: wsPill.goingRight ? wsPill.trail : wsPill.lead; easing.type: Easing.OutCubic } }
@@ -327,7 +328,7 @@ index c777fa1..af513a5 100644
                      for (const t of Hyprland.toplevels.values) add(t.workspace)
                      for (const m of Hyprland.monitors.values) add(m.activeWorkspace)
                      const docked = Quickshell.screens.length > 1 && Quickshell.screens.some(s => s.name.startsWith("eDP"))
-@@ -114,20 +325,47 @@ Variants {
+@@ -114,20 +326,47 @@ Variants {
                      readonly property bool windows: Hyprland.toplevels.values.some(t => t.workspace && t.workspace.id === modelData)
                      readonly property bool active: { const m = Hyprland.monitorFor(win.modelData); return !!m && !!m.activeWorkspace && m.activeWorkspace.id === modelData }
                      readonly property bool laptop: modelData === win.laptopWorkspace
@@ -348,7 +349,7 @@ index c777fa1..af513a5 100644
 +                    width: dots ? (active && !plain ? 32 : 22) : (laptop ? icon.implicitWidth : num.implicitWidth) + (active && !plain ? 28 : 16)
 +                    height: 27; radius: win.innerRad
 +                    color: "transparent"
-+                    Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
++                    // Šířka bez animace: rostoucí tlačítko posouvalo cíl okénka a jeho animace se uprostřed restartovala
 +                    // Tečky jako ve Waybaru (Nature): prázdná = kroužek, s okny = kroužek s tečkou, aktivní v barvě akcentu
 +                    Rectangle {
 +                        visible: ws.dots && !(ws.lit && !ws.plain)
@@ -379,7 +380,7 @@ index c777fa1..af513a5 100644
                      }
                      Text {
                          id: icon
-@@ -135,10 +373,14 @@ Variants {
+@@ -135,10 +374,14 @@ Variants {
                          anchors.centerIn: parent
                          text: Icons.g("laptop")
                          color: ws.fg
@@ -394,7 +395,7 @@ index c777fa1..af513a5 100644
                          cursorShape: Qt.PointingHandCursor
                          onClicked: Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + ws.modelData + " })"])
                      }
-@@ -196,17 +438,20 @@ Variants {
+@@ -196,17 +439,20 @@ Variants {
          property var xs: []
          property var tucked: []         // the modules' defs in the "…", in the bar's order
          property real moreX: -1         // the "…"'s left edge; -1 = none
@@ -418,7 +419,7 @@ index c777fa1..af513a5 100644
                  return Math.round(x * dpr) / dpr
              }
              for (let k = order.length - 1; k >= 0; k--) {
-@@ -215,11 +460,12 @@ Variants {
+@@ -215,11 +461,12 @@ Variants {
                  out[i] = !m || !m.present || drop.indexOf(i) >= 0 ? 0 : put(m.width)
              }
              const mx = withMore ? put(moreWidth) : -1
@@ -433,7 +434,7 @@ index c777fa1..af513a5 100644
              const drop = []
              let p = place(order, drop, false)
              for (const i of order) {
-@@ -229,8 +475,14 @@ Variants {
+@@ -229,8 +476,14 @@ Variants {
                  drop.push(i)
                  p = place(order, drop, true)
              }
@@ -448,7 +449,7 @@ index c777fa1..af513a5 100644
              const t = drop.map(i => rep.itemAt(i).def)
              if (JSON.stringify(t) !== JSON.stringify(tucked)) tucked = t
          }
-@@ -283,7 +535,26 @@ Variants {
+@@ -283,7 +536,26 @@ Variants {
          }
  
          Item {
@@ -476,7 +477,7 @@ index c777fa1..af513a5 100644
              Repeater {
                  id: rep
                  model: TopBar.modules
-@@ -323,5 +594,70 @@ Variants {
+@@ -323,5 +595,70 @@ Variants {
                  onClicked: x => bar.menuClicked("overflow", x, win.modelData)
              }
          }

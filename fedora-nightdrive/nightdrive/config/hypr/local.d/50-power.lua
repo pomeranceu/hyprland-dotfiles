@@ -7,10 +7,24 @@ local function onAC()
     local v = f:read("l"); f:close()
     return v == "1"
 end
+-- Měřítko z menu Display (~/.local/state/nightdrive/display), jinak současné: m.scale je to před načtením, takže
+-- samo by volbu z menu na baterii vždycky přepsalo
+local function savedScale(output)
+    local f = io.open(os.getenv("HOME") .. "/.local/state/nightdrive/display")
+    if not f then return nil end
+    local s
+    for line in f:lines() do
+        local o, v = line:match("^(%S+)%s+([%d.]+)$")
+        if o == output then s = tonumber(v) end
+    end
+    f:close()
+    return s
+end
 if not onAC() then
     for _, m in ipairs(hl.get_monitors() or {}) do
         if m.name == "eDP-1" then
-            hl.monitor({ output = "eDP-1", mode = m.width .. "x" .. m.height .. "@60", position = "auto", scale = m.scale })
+            hl.monitor({ output = "eDP-1", mode = m.width .. "x" .. m.height .. "@60", position = "auto",
+                         scale = savedScale("eDP-1") or m.scale })
         end
     end
 end

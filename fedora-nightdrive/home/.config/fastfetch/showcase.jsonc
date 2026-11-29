@@ -1,10 +1,10 @@
-// hyprtheme · profil violet – VYGENEROVÁNO z původního showcase.jsonc (theme-apply)
+// hyprtheme · profil neon – VYGENEROVÁNO z původního showcase.jsonc (theme-apply)
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
-    "type": "file", 
-    "source": "~/.local/share/hyprtheme/assets/logos/ghost.txt",
-    "color": { "1": "#c9adfd", "2": "#efedf5", "3": "#14101f", "4": "#df98d9", "5": "#98c4fd", "6": "#f0c871" },
+    "type": "kitty-direct", "width": 20, "height": 11,
+    "source": "/home/oni-chan/.local/share/hyprtheme/assets/logos/neon-girl.png",
+    "color": { "1": "#1995d9", "2": "#eaeff6", "3": "#0a1321", "4": "#098a96", "5": "#93a5f6", "6": "#fab781" },
     "padding": {
       "top": 2,
       "left": 2,
@@ -14,10 +14,10 @@
   "display": {
     "separator": ": ",
     "color": {
-      "keys": "#c9adfd",
-      "title": "#c9adfd",
-      "separator": "#494556",
-      "output": "#efedf5"
+      "keys": "#1995d9",
+      "title": "#1995d9",
+      "separator": "#3f4858",
+      "output": "#eaeff6"
     },
     "key": {
       "width": 16,
@@ -27,11 +27,11 @@
   "modules": [
     {
       "type": "title",
-      "format": "{##c9adfd}{user-name}@{host-name}{#}"
+      "format": "{##1995d9}{user-name}@{host-name}{#}"
     },
     {
       "type": "custom",
-      "format": "{##c9adfd}╭──── SYSTEM ─────────────╮{#}"
+      "format": "{##1995d9}╭──── SYSTEM ─────────────╮{#}"
     },
     {
       "type": "os",
@@ -49,7 +49,7 @@
     "shell",
     {
       "type": "custom",
-      "format": "{##c9adfd}├──── DESKTOP ────────────┤{#}"
+      "format": "{##1995d9}├──── DESKTOP ────────────┤{#}"
     },
     "de",
     "wm",
@@ -64,7 +64,7 @@
     },
     {
       "type": "custom",
-      "format": "{##c9adfd}├──── HARDWARE ───────────┤{#}"
+      "format": "{##1995d9}├──── HARDWARE ───────────┤{#}"
     },
     {
       "type": "display",
@@ -98,7 +98,7 @@
     },
     {
       "type": "custom",
-      "format": "{##c9adfd}├──── NETWORK ────────────┤{#}"
+      "format": "{##1995d9}├──── NETWORK ────────────┤{#}"
     },
     {
       "type": "localip",
@@ -107,11 +107,11 @@
     },
     {
       "type": "custom",
-      "format": "{##c9adfd}╰──── COLORS ─────────────╯{#}"
+      "format": "{##1995d9}╰──── COLORS ─────────────╯{#}"
     },
     {
       "type": "custom",
-      "format": "{#bright_black}●{#} {#red}●{#} {#green}●{#} {#yellow}●{#} {#blue}●{#} {#magenta}●{#} {#cyan}●{#} {#white}●{#}  {#bright_red}●{#} {#bright_green}●{#} {#bright_yellow}●{#} {#bright_blue}●{#} {#bright_magenta}●{#} {##c9adfd}●{#} {#bright_white}●{#}"
+      "format": "{#bright_black}●{#} {#red}●{#} {#green}●{#} {#yellow}●{#} {#blue}●{#} {#magenta}●{#} {#cyan}●{#} {#white}●{#}  {#bright_red}●{#} {#bright_green}●{#} {#bright_yellow}●{#} {#bright_blue}●{#} {#bright_magenta}●{#} {##1995d9}●{#} {#bright_white}●{#}"
     }
   ]
 }

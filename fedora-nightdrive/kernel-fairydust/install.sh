@@ -11,6 +11,8 @@ echo "==> $KVER (stock: $STOCK, default: $default)"
 make INSTALL_MOD_STRIP=1 modules_install
 make dtbs_install INSTALL_DTBS_PATH="/boot/dtb-$KVER"
 make install   # installkernel: vmlinuz, initramfs, BLS entry
+# make install leaves the entry without the stock kernel's extra args: no show_notch = screen cut below the notch
+grubby --update-kernel="/boot/vmlinuz-$KVER" --args="appledrm.show_notch=1 rhgb quiet vt.global_cursor_default=0"
 
 # m1n1 loads one device tree set for every kernel: use fairydust's (DP on USB-C Left Front)
 echo "$STOCK" > /boot/dtb.stock-kernel

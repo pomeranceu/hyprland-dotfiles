@@ -1,0 +1,145 @@
+#!/usr/bin/python3 -I
+"""theme-nightdrive-sync [--no-eval] – barvy aktivního hyprtheme profilu do Nightdrive.
+
+Zapíše ~/.cache/nightdrive/bar.json (horní lišta) a theme.json (menu lišty, launcher, notifikace). Quickshell oba
+soubory sleduje, takže se změna ukáže hned. Nightdrive je přepisuje při startu sezení (`theme apply`), proto ho
+30-hyprtheme.lua spustí znovu po přihlášení. Bez --no-eval znovu načte i hyprtheme.lua (okraje oken), protože
+Nightdrive při startu načítá svůj look.lua.
+"""
+import colorsys, json, os, subprocess, sys
+
+HOME = os.environ["HOME"]
+STATE = f"{HOME}/.config/hyprtheme"
+OUT = f"{HOME}/.cache/nightdrive"
+
+
+def rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def hexc(c):
+    return "#" + "".join(f"{round(max(0, min(1, x)) * 255):02x}" for x in c)
+
+
+def mix(a, b, t):
+    ra, rb = rgb(a), rgb(b)
+    return hexc(tuple(x + (y - x) * t for x, y in zip(ra, rb)))
+
+
+def argb(h, alpha):
+    return f"#{round(alpha * 255):02x}{h.lstrip('#')}"
+
+
+def scale_l(h, f):
+    hh, ll, ss = colorsys.rgb_to_hls(*rgb(h))
+    return hexc(colorsys.hls_to_rgb(hh, max(0, min(1, ll * f)), ss))
+
+
+def write(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(data, f, indent=1)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def main():
+    try:
+        P = json.load(open(f"{STATE}/palette.json"))
+    except (OSError, ValueError):
+        sys.exit("hyprtheme: žádná paleta (spusť theme-apply <profil>)")
+    try:
+        profile = open(f"{STATE}/current-profile").read().strip()
+    except OSError:
+        profile = "hyprtheme"
+
+    acc, acc2, bg, fg = P["accent"], P["accent2"], P["bg"], P["fg"]
+
+    # Lišta: pozadí podle profilu, ikony v barvě textu, zvýraznění akcentem
+    try:
+        old = json.load(open(f"{OUT}/bar.json"))
+    except (OSError, ValueError):
+        old = {}
+    bar = dict(old)
+    bar.update({
+        "bg": argb(bg, 1.0),
+        "fg": argb(fg, 0.85),
+        "dim": argb(fg, 0.55),
+        "off": argb(fg, 0.34),
+        "hlBg": argb(acc, 0.30),
+        "hlFg": fg,
+        "actBg": argb(acc, 0.25),
+        "wsBg": argb(acc, 0.30),
+        # pro lištu ve stylu Waybaru (pilulky): pozadí skupin a jejich okraj
+        "pillBg": argb(bg, 0.72),
+        "pillBorder": argb(acc, 0.35),
+        "accent": acc,
+        "profile": profile,
+    })
+    # Tvar lišty podle profilu (jako Waybar: profiles/<profil>/profile.env, bar.css, bar.jsonc)
+    pdir = f"{HOME}/.local/share/hyprtheme/profiles/{profile}"
+    env = {}
+    try:
+        for line in open(f"{pdir}/profile.env"):
+            k, _, v = line.partition("=")
+            if _ and k.strip().isupper():
+                env[k.strip()] = v.split("#")[0].strip().strip('"')
+    except OSError:
+        pass
+    css = open(f"{pdir}/bar.css").read() if os.path.exists(f"{pdir}/bar.css") else ""
+    layout = open(f"{pdir}/bar.jsonc").read() if os.path.exists(f"{pdir}/bar.jsonc") else ""
+    islands = css.split("#workspaces")[0]
+    active_css = css.split("#workspaces button.active")[1].split("}")[0] if "#workspaces button.active" in css else ""
+    num = lambda k, d: int(env[k]) if env.get(k, "").isdigit() else d
+    bar.update({
+        "radius": num("BAR_RADIUS", 16),
+        "innerRadius": num("BAR_INNER_RADIUS", 10),
+        "pillBorder": "#00000000" if "border: none" in islands else argb(acc, 0.22),
+        "pillShadow": "box-shadow" in islands,
+        "profileIcon": env.get("BAR_ICON") or "palette",             # ikona profilu v liště (Lucide)
+        "wsDots": '"format-icons"' in layout,                       # plochy jako tečky (jinak čísla)
+        "wsActivePlain": "background: transparent" in active_css,   # aktivní jen barvou (jinak přechod akcentů)
+        "accent2": acc2,
+        "accent3": P.get("accent3", acc2),
+        "red": P.get("red", "#f18a74"),
+    })
+    # Barvy modulů jako ve Waybaru (#custom-cpu { color: @accent3 } …); klíč m:<jméno modulu>
+    roles = {"accent": acc, "accent2": acc2, "accent3": P.get("accent3", acc2), "gold": P.get("gold", acc2),
+             "green": P.get("green", acc), "red": P.get("red", acc), "fg": fg, "fg_dim": P.get("fg_dim", fg)}
+    for name, role in {"cpu": "accent3", "memory": "accent2", "temperature": "gold", "system": "accent3",
+                       "wifi": "accent3", "bluetooth": "accent2", "volume": "accent", "headphones": "accent",
+                       "display": "gold", "battery": "green", "calendar": "fg", "notifications": "fg_dim",
+                       "deck": "fg_dim", "claude": "accent2", "ferry": "accent2", "tailscale": "accent3",
+                       "camera": "red", "microphone": "red"}.items():
+        bar["m:" + name] = roles[role]
+    write(f"{OUT}/bar.json", bar)
+
+    # Menu, launcher a notifikace (role jako v Nightdrive hypr/scripts/theme)
+    try:
+        theme = json.load(open(f"{OUT}/theme.json"))
+    except (OSError, ValueError):
+        theme = {}
+    theme.update({
+        "primary": acc,
+        "accent": mix(acc, "#ffffff", 0.55),
+        "sel": mix(bg, acc, 0.22),
+        "hover": mix(bg, acc, 0.10),
+        "card": P.get("surface", mix(bg, fg, 0.06)),
+        "border": P.get("overlay", mix(bg, fg, 0.2)),
+        "text": P.get("fg_dim", fg),
+        "muted": P.get("fg_dim", fg),
+        "dim": P.get("muted", mix(bg, fg, 0.5)),
+        "soft": acc2,
+        "deep": scale_l(acc, 0.5),
+        "name": "hyprtheme-" + profile,
+    })
+    write(f"{OUT}/theme.json", theme)
+
+    if "--no-eval" not in sys.argv and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        subprocess.run(["timeout", "6", "hyprctl", "eval", f'dofile("{STATE}/hyprtheme.lua")'],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+main()

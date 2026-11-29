@@ -1,0 +1,40 @@
+#!/bin/bash
+# dictate-tap down|up – diktování na F5, nad Nightdrive hypr/scripts/dictate (ten řeší ztlumený mikrofon a Voxtype):
+#   ťuknutí (puštěno do 0,4 s)  → průběžný diktát (dictate-live): text se vepisuje po větách, zatímco mluvíš;
+#                                  další ťuknutí ho ukončí (zbytek se ještě vepíše)
+#   podržení                   → nahrává se, dokud klávesu držíš, text se vepíše po puštění
+dictate="$HOME/.config/hypr/scripts/dictate"
+live="$HOME/.config/hypr/local.d/scripts/dictate-live"
+run="${XDG_RUNTIME_DIR:-/tmp}"
+pressed="$run/dictate-tap-down"    # čas stisku (ms)
+skip="$run/dictate-tap-skip"       # puštění po ukončujícím ťuknutí nic nedělá
+now() { date +%s%3N; }
+live_running() { [[ -f $run/dictate-live.pid ]] && kill -0 "$(cat "$run/dictate-live.pid")" 2>/dev/null; }
+
+case "${1:-}" in
+down)
+    if live_running; then               # ťuknutí během průběžného diktátu: konec
+        touch "$run/dictate-live-stop" "$skip"
+        exit 0
+    fi
+    if [[ -e $run/dictate-tap-on ]]; then   # druhé ťuknutí: konec, text se vepíše
+        rm -f "$run/dictate-tap-on"; touch "$skip"
+        exec "$dictate" stop
+    fi
+    now > "$pressed"
+    exec "$dictate" start ;;
+up)
+    if [[ -e $skip ]]; then rm -f "$skip"; exit 0; fi
+    t0=$(cat "$pressed" 2>/dev/null || echo 0); rm -f "$pressed"
+    if (( $(now) - t0 < 400 )); then
+        # ťuknutí: nahrávání běží dál, dictate-live ho stříhá v pauzách (se ztlumeným mikrofonem se nic nespustilo)
+        # Průběžný diktát (dictate-live, stříhání po kouscích) je vypnutý: kousky bez souvislostí přepisoval špatně a
+        # pletl si jazyk. Ťuknutí = nahrávat do dalšího ťuknutí, pak se vepíše celé (LIVE=1 ho zase zapne).
+        if [[ ${LIVE:-0} == 1 ]]; then [[ -e $run/dictate-blocked ]] || setsid -f "$live" >/dev/null 2>&1 </dev/null
+        else [[ -e $run/dictate-blocked ]] || touch "$run/dictate-tap-on"; fi
+    else
+        exec "$dictate" stop
+    fi ;;
+*)
+    sed -n '2,6p' "$0"; exit 1 ;;
+esac

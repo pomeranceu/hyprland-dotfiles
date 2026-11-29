@@ -1,0 +1,13 @@
+#!/bin/bash
+# Při připojení/odpojení nabíječky načte Hyprland konfiguraci znovu (50-power.lua přepne 60/120 Hz).
+# Čeká na události jádra (udevadm), nic neopakuje dokola.
+ac=/sys/class/power_supply/macsmc-ac/online
+last=$(cat "$ac" 2>/dev/null)
+udevadm monitor --kernel --subsystem-match=power_supply | while read -r _; do
+    now=$(cat "$ac" 2>/dev/null)
+    if [[ $now != "$last" ]]; then
+        last=$now
+        sleep 0.5
+        hyprctl reload >/dev/null
+    fi
+done

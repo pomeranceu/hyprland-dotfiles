@@ -1,0 +1,718 @@
+diff --git a/config/fuzzel/apps-allow.txt b/config/fuzzel/apps-allow.txt
+index 14619af..acdf1e7 100644
+--- a/config/fuzzel/apps-allow.txt
++++ b/config/fuzzel/apps-allow.txt
+@@ -10,7 +10,7 @@ webapp-teams.desktop                  # Teams
+ webapp-whatsapp.desktop               # WhatsApp
+ org.telegram.desktop.desktop          # Telegram
+ webapp-youtube.desktop                # YouTube
+-deck.desktop                         # Deck (Spotify)
++dev.diegovsky.Riff.desktop           # Riff (Spotify)
+ org.gnome.Nautilus.desktop           # Files
+ net.thunderbird.Thunderbird.desktop  # Thunderbird
+ com.github.wwmm.easyeffects.desktop  # Easy Effects (headphone EQ)
+diff --git a/config/hypr/scripts/media b/config/hypr/scripts/media
+index 907a858..c46d5fb 100755
+--- a/config/hypr/scripts/media
++++ b/config/hypr/scripts/media
+@@ -2,8 +2,8 @@
+ # Media keys: media play|pause|next|previous. They act on the player that is playing, else on the one that played last,
+ # never simply the first one playerctl lists: with Deck open, a bare `playerctl play-pause` started Deck's music over a
+ # YouTube video playing in Firefox.
+-#   play      F8: pause what plays; nothing playing -> play the last player; no player at all -> start Deck (or bring its
+-#             window up), if it is installed (plugins/deck, whose bin/deck-window is linked to ~/.local/bin)
++#   play      F8: pause what plays; nothing playing -> play the last player; no player at all -> start Riff (Spotify; or bring its
++#             window up)
+ #   pause     always pause, never toggle (Bluetooth headphones send PAUSE when taken off): everything that plays
+ #   next, previous   the player that plays, else the last one
+ # "The last one" comes from playerctld, which keeps the players in order of activity (D-Bus starts it on first use,
+@@ -38,8 +38,8 @@ case $1 in
+       for p in "${playing[@]}"; do playerctl -p "$p" pause; done
+     elif (( ${#players[@]} )); then
+       playerctl -p "$(target)" play
+-    elif [[ -x $HOME/.local/bin/deck ]]; then
+-      exec "$HOME/.local/bin/deck-window"
++    else
++      exec "$HOME/.config/hypr/scripts/focus-app" riff dev.diegovsky.Riff
+     fi ;;
+   pause)
+     for p in "${playing[@]}"; do playerctl -p "$p" pause; done ;;
+diff --git a/config/quickshell/Bar.qml b/config/quickshell/Bar.qml
+index c777fa1..af513a5 100644
+--- a/config/quickshell/Bar.qml
++++ b/config/quickshell/Bar.qml
+@@ -1,7 +1,9 @@
+ import QtQuick
++import QtQuick.Effects
+ import Quickshell
+ import Quickshell.Hyprland
+ import Quickshell.Wayland
++import Quickshell.Io
+ 
+ // The top bar on every screen: workspaces on the left, the modules (TopBar, ~/.config/topbar/modules.jsonc) on the right.
+ // A left click opens the module's menu (shell.qml); the open menu's module is highlighted.
+@@ -50,10 +52,46 @@ Variants {
+         screen: modelData
+         anchors { top: true; left: true; right: true }
+         implicitHeight: Theme.barHeight
+-        color: TopBar.c("bg")
++        // hyprtheme: průhledná lišta se třemi plovoucími ostrůvky jako Waybar na Archu (vlevo logo, profil a hudba;
++        // plochy u výřezu / uprostřed; vpravo moduly a vypínač). Tvar a barvy z profilu: ~/.cache/nightdrive/bar.json
++        color: "transparent"
+         WlrLayershell.layer: WlrLayer.Top
+         WlrLayershell.namespace: "nightdrive-bar"
+         readonly property real dpr: modelData.devicePixelRatio || 1
++        readonly property int edge: 14          // okraj ostrůvků od kraje obrazovky (Waybar margin-left/right)
++        readonly property int top: 7            // od horní hrany (Waybar margin-top)
++        readonly property int pillH: 32
++        readonly property real rad: Math.min(TopBar.col.radius !== undefined ? TopBar.col.radius : 16, pillH / 2)
++        readonly property real innerRad: Math.min(TopBar.col.innerRadius !== undefined ? TopBar.col.innerRadius : 10, 13)
++        readonly property real nl: notchWidth > 0 ? (width - notchWidth) / 2 : -1   // výřez MacBooku: levý a pravý okraj
++        readonly property real nr: notchWidth > 0 ? (width + notchWidth) / 2 : -1
++        function acc(k, d) { return TopBar.c(k) || d }
++        function alpha(c, a) { const q = Qt.color(c); return Qt.rgba(q.r, q.g, q.b, a) }
++
++        component Island: Item {
++            id: isl
++            y: win.top; height: win.pillH
++            // Ostrůvek; u profilů se stínem (např. Nature) měkký rozmazaný stín. Dřív to byl druhý ostrý obdélník posunutý
++            // o 3 px dolů, a ostrůvek pak vypadal, jako by měl dvojitý rámeček.
++            Rectangle {
++                anchors.fill: parent
++                radius: win.rad
++                color: win.acc("pillBg", "#b0000000")
++                border { width: 1; color: win.acc("pillBorder", "transparent") }
++                layer.enabled: TopBar.col.pillShadow === true
++                layer.effect: MultiEffect {
++                    shadowEnabled: true
++                    shadowColor: TopBar.c("bg")
++                    shadowOpacity: 0.45
++                    shadowBlur: 0.6
++                    shadowVerticalOffset: 2
++                    shadowHorizontalOffset: 0
++                }
++            }
++        }
++        Island { id: leftIsland;   z: -1; x: win.edge; width: leftSide.width + 12 }
++        Island { id: centerIsland; z: -1; x: centerSide.x - 6; width: centerSide.width + 12 }
++        Island { id: rightIsland;  z: -1; x: win.nr > 0 ? Math.min(win.nr + 8, win.rightLeft - 6) : win.rightLeft - 6; width: win.width - win.edge - x; visible: win.rightLeft < win.width }
+         readonly property int laptopWorkspace: 10   // hyprland.lua: LAPTOP_WORKSPACE
+         readonly property bool focused: Quickshell.screens.length < 2 || !Hyprland.focusedMonitor
+                                         || Hyprland.focusedMonitor.name === modelData.name
+@@ -66,40 +104,213 @@ Variants {
+         // (⌘⌥1–0, hypr/bindings.lua) stays there under its old id with its windows, as Hyprland sends no event for it.
+         Row {
+             id: leftSide
+-            x: 10; anchors.verticalCenter: parent.verticalCenter
++            x: win.edge + 6; y: win.top + (win.pillH - 27) / 2
+             spacing: 4
+             onWidthChanged: Qt.callLater(win.layout)   // the modules give way to the workspaces (layout)
+             // The logo (N█) opens the launcher, for those who don't know ⌘Space yet. Settings › Top bar › Logo hides it
+             // ("logo" in bar-items.json's hidden list); the Row then starts with the workspaces at the edge.
+             Rectangle {
+                 visible: TopBar.hidden.indexOf("logo") < 0
+-                width: logo.width + 20; height: 27; radius: 8
++                width: logo.width + 16; height: 27; radius: win.innerRad
+                 // Bright like the bar's text (a grey N looked disabled), highlighted while the launcher is open on this screen
+                 readonly property bool open: bar.launcherOpen && win.focused
+                 color: open ? TopBar.c("wsBg") : "transparent"
+-                // logo/nightdrive-icon-small.svg without its square: the N and the block, cut to their ink
++                // hyprtheme: logo Fedory (bublina v barvě akcentu profilu, „f“ v barvě pozadí) místo N█ Nightdrive.
++                // Tvar: /usr/share/pixmaps/fedora-logo-sprite.svg → ~/.local/share/hyprtheme/assets/fedora.svg
+                 Image {
+                     id: logo
+-                    readonly property real h: Math.round(TopBar.size("workspaces").size * 0.88 * win.dpr) / win.dpr   // 11 px with the default 12.5
+-                    function rgb(v) { const c = Qt.color(v); return "rgb(" + Math.round(c.r * 255) + "," + Math.round(c.g * 255) + "," + Math.round(c.b * 255) + ")\" fill-opacity=\"" + c.a }
+-                    x: 10; y: Math.round((parent.height - h) / 2 * win.dpr) / win.dpr
+-                    width: h * 19.42 / 14.13; height: h
++                    readonly property real h: 19
++                    function hex(v) { const c = Qt.color(v); return "#" + [c.r, c.g, c.b].map(x => ("0" + Math.round(x * 255).toString(16)).slice(-2)).join("") }
++                    readonly property string svg: "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 252.32 252.32\"><g transform=\"matrix(5.5962301,0,0,5.5964029,-147.27483,-598.13352)\"><path fill=\"BUBBLE\" d=\"m 48.859988,106.87821 c -12.444941,0 -22.53368,10.08309 -22.541794,22.52521 h -0.0014 v 17.44486 h 0.0014 c 0.0056,2.8247 2.297289,5.11246 5.123392,5.11246 0.0071,0 0.01799,0 0.02505,0 h 0.0014 17.399 c 12.446352,-0.007 22.53368,-10.09544 22.53368,-22.54074 0,-12.45058 -10.091561,-22.54179 -22.542147,-22.54179 z\"/><path fill=\"LETTER\" d=\"m 53.42846,116.15238 c -3.51543,0 -6.620227,2.64725 -7.050263,6.11999 -0.02893,0.29069 -0.04269,0.5013 -0.0441,0.76483 -0.01517,4.69053 0.03034,9.67775 0.0014,14.19366 0,2.72309 -2.033764,4.57658 -4.580467,4.57658 -2.550936,0 -4.606925,-2.03694 -4.606925,-4.58082 0.04269,-2.79188 2.271183,-4.56 4.878211,-4.63691 h 0.02364 l 2.638778,-0.0222 v -3.7525 l -2.640189,0.018 c -4.74345,-0.0441 -8.516408,3.66995 -8.653991,8.39364 0,4.59176 3.778602,8.33861 8.359069,8.33861 4.321528,0 7.918097,-3.38032 8.310739,-7.60554 0.0568,-1.43862 0.03034,-3.33198 0.03034,-3.33198 0.0071,-0.7814 -0.01517,-0.49883 -0.0067,-2.05035 l 3.279775,-0.0222 c 2.539647,0.0194 2.514952,-3.80894 -0.02505,-3.75638 l -3.254727,0.0219 c 0,-1.9251 0.03034,-3.8421 0,-5.77109 0.0042,-1.66758 1.5875,-3.13937 3.340452,-3.13937 1.754012,0 3.607506,0.87666 3.607506,3.14325 0,0.32385 -0.0081,0.51153 -0.02611,0.63148 -0.195791,1.05127 0.523523,2.05316 1.581856,2.20486 1.058333,0.14993 2.028472,-0.61207 2.133247,-1.6757 0.06068,-0.42051 0.0635,-0.78987 0.0635,-1.16064 0,-3.99767 -3.574697,-6.90104 -7.360003,-6.90104 z\"/></g></svg>"
++                    x: 8; y: Math.round((parent.height - h) / 2 * win.dpr) / win.dpr
++                    width: h; height: h
+                     sourceSize { width: Math.round(width * win.dpr); height: Math.round(height * win.dpr) }
+-                    source: "data:image/svg+xml;utf8," + encodeURIComponent(
+-                        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="6.88 8.97 19.42 14.13">'
+-                        + '<path fill="' + rgb(TopBar.c("hlFg")) + '" d="M6.88 22.84H9.39V16.76C9.39 15.45 9.24 13.32 9.12 12.11L12.68 22.84H16V8.97H13.49V14.67C13.49 15.98 13.66 18.32 13.8 19.7L10.21 8.97H6.88Z"/>'
+-                        + '<rect x="18.3" y="9.0" width="8.0" height="14.1" fill="' + rgb(Theme.primary) + '" opacity="' + (parent.open ? 1 : 0.9) + '"/></svg>')
++                    source: "data:image/svg+xml;utf8," + encodeURIComponent(svg.replace("BUBBLE", hex(win.acc("accent", Theme.primary)))
++                                                                               .replace("LETTER", hex(TopBar.c("bg") || "#000000")))
+                 }
+                 MouseArea {
+                     anchors.fill: parent
+                     cursorShape: Qt.PointingHandCursor
+-                    onClicked: Quickshell.execDetached(["qs", "ipc", "call", "launcher", "toggle"])
++                    acceptedButtons: Qt.LeftButton | Qt.RightButton
++                    // levým spouštěč, pravým designové profily (jako logo ve Waybaru)
++                    onClicked: m => Quickshell.execDetached(m.button === Qt.RightButton
++                        ? [Quickshell.env("HOME") + "/.local/bin/theme-menu"] : ["qs", "ipc", "call", "launcher", "toggle"])
++                }
++            }
++            // Profil hyprtheme (Waybar custom/profile): levým výběr profilu, pravým tapeta
++            Rectangle {
++                visible: !!TopBar.col.profile
++                width: profRow.width + 16; height: 27; radius: win.innerRad
++                color: profMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
++                Row {
++                    id: profRow
++                    anchors.centerIn: parent
++                    spacing: 6
++                    Text {
++                        anchors.verticalCenter: parent.verticalCenter
++                        text: Icons.g(TopBar.col.profileIcon || "palette"); color: win.acc("accent2", TopBar.c("fg"))   // ikona profilu (BAR_ICON)
++                        font { family: Icons.family; pixelSize: 17 }
++                    }
++                    BarText {
++                        anchors.verticalCenter: parent.verticalCenter
++                        element: "text"; dpr: win.dpr
++                        text: TopBar.col.profile || ""
++                        color: win.acc("accent2", TopBar.c("fg"))
++                    }
++                }
++                MouseArea {
++                    id: profMa
++                    anchors.fill: parent; hoverEnabled: true
++                    cursorShape: Qt.PointingHandCursor
++                    acceptedButtons: Qt.LeftButton | Qt.RightButton
++                    onClicked: m => Quickshell.execDetached(m.button === Qt.RightButton
++                        ? [Quickshell.env("HOME") + "/.local/bin/theme-wall", "--pick"] : [Quickshell.env("HOME") + "/.local/bin/theme-menu"])
++                }
++            }
++            // Hudba (Waybar custom/music): co hraje; levým na noty Riff (Spotify), jinde levým play/pauza, pravým další, kolečkem další/předchozí
++            Rectangle {
++                id: music
++                property string title: ""
++                property bool playing: false
++                visible: true   // vždy: bez skladby jen noty (klik otevře přehrávač), místo ikony Deck vpravo
++                width: musRow.width + 16; height: 27; radius: win.innerRad
++                color: musMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
++                Process {
++                    id: musProc
++                    command: ["sh", "-c", "playerctl metadata --format '{{status}}\t{{artist}}\t{{title}}' 2>/dev/null"]
++                    stdout: StdioCollector {
++                        onStreamFinished: {
++                            const p = text.trim().split("\t")
++                            if (p.length < 3 || !p[2]) { music.title = ""; return }
++                            music.playing = p[0] === "Playing"
++                            music.title = (p[1] ? p[1] + " – " : "") + p[2]
++                        }
++                    }
++                }
++                Timer { interval: 2000; running: true; repeat: true; triggeredOnStart: true; onTriggered: musProc.running = true }
++                Row {
++                    id: musRow
++                    anchors.centerIn: parent
++                    spacing: 6
++                    Text {
++                        id: musIcon
++                        anchors.verticalCenter: parent.verticalCenter
++                        text: Icons.g(music.title === "" || music.playing ? "music" : "pause")
++                        color: music.title === "" ? TopBar.c("dim") : win.acc("accent", TopBar.c("fg"))
++                        font { family: Icons.family; pixelSize: 16 }
++                    }
++                    BarText {
++                        visible: music.title !== ""
++                        anchors.verticalCenter: parent.verticalCenter
++                        element: "text"; dpr: win.dpr
++                        // jen kam to jde: ostrůvek nesmí narazit do ploch
++                        width: Math.max(40, Math.min(implicitWidth, 230, centerSide.x - 30 - leftSide.x - music.x - 40))
++                        elide: Text.ElideRight
++                        text: music.title
++                        color: music.playing ? TopBar.c("fg") : TopBar.c("dim")
++                    }
++                }
++                MouseArea {
++                    id: musMa
++                    anchors.fill: parent; hoverEnabled: true
++                    cursorShape: Qt.PointingHandCursor
++                    acceptedButtons: Qt.LeftButton | Qt.RightButton
++                    onClicked: m => {
++                        // levým na noty: otevře Riff (Spotify), nebo přenese jeho okno dopředu, když už běží
++                        if (m.button === Qt.LeftButton && m.x < musIcon.mapToItem(musMa, 0, 0).x + musIcon.width + 3) {
++                            Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/scripts/focus-app", "riff", "dev.diegovsky.Riff"]); return
++                        }
++                        Quickshell.execDetached(["playerctl", m.button === Qt.RightButton ? "next" : "play-pause"]); musProc.running = true
++                    }
++                    onWheel: w => Quickshell.execDetached(["playerctl", w.angleDelta.y > 0 ? "next" : "previous"])
+                 }
+             }
++        }
++
++        // Barevné okénko ploch: jedno pro všechna tlačítka, jede za myší (najeté tlačítko), jinak stojí na aktivní ploše.
++        // Pod tlačítky (deklarované před nimi). U profilů „bez pozadí“ (wsActivePlain) se nekreslí, jako dřív.
++        Rectangle {
++            id: wsPill
++            readonly property Item target: centerSide.lit
++            visible: target !== null && TopBar.col.wsActivePlain !== true
++            // Pružný pohyb: přední hrana (ve směru jízdy) vyrazí hned, zadní se dotáhne o chvíli později, takže se okénko
++            // cestou protáhne a v cíli zase smrští. Každá hrana má svou animaci, x a šířka jsou z nich.
++            readonly property real toL: target ? centerSide.x + target.x : 0
++            readonly property real toR: target ? toL + target.width : 0
++            property real l: 0
++            property real r: 0
++            property real prevL: 0
++            property bool goingRight: true   // jede doprava; nastaví se dřív, než hrany vyrazí (jejich doby na něm závisí)
++            function sync() { goingRight = toL >= prevL; prevL = toL; l = toL; r = toR }
++            onToLChanged: sync()
++            onToRChanged: sync()
++            readonly property int lead: 190  // přední hrana (ms)
++            readonly property int trail: 320 // zadní hrana
++            Behavior on l { enabled: wsPill.visible; NumberAnimation { duration: wsPill.goingRight ? wsPill.trail : wsPill.lead; easing.type: Easing.OutCubic } }
++            Behavior on r { enabled: wsPill.visible; NumberAnimation { duration: wsPill.goingRight ? wsPill.lead : wsPill.trail; easing.type: Easing.OutCubic } }
++            x: l
++            y: target ? centerSide.y + target.y : 0
++            width: Math.max(0, r - l)
++            height: 27; radius: win.innerRad
++            gradient: accGrad
++            opacity: target === centerSide.activeItem && (drawer.open || !win.focused) ? 0.5 : 1
++            Behavior on opacity { NumberAnimation { duration: 150 } }
++        }
++        // Plochy (Waybar: custom/home + hyprland/workspaces) ve vlastním ostrůvku: na MacBooku s výřezem těsně vlevo
++        // od něj, jinak uprostřed. Domov = plocha 11 (⌘H).
++        Row {
++            id: centerSide
++            property Item activeItem: null   // tlačítko aktivní plochy
++            property Item hovered: null      // tlačítko pod myší
++            property Item shown: null        // najeté tlačítko, za kterým okénko jede (s malým zpožděním po odjetí)
++            readonly property Item lit: shown || activeItem   // kde stojí barevné okénko
++            // Mezi tlačítky (mezera 2 px) a při krátkém vyjetí z ploch se okénko nevrací hned na aktivní plochu:
++            // až když myš zůstane venku 150 ms, takže necuká tam a zpátky
++            function hover(item, on) {
++                if (on) { hovered = item; shown = item; leaveTimer.stop() }
++                else if (hovered === item) { hovered = null; leaveTimer.restart() }
++            }
++            Timer { id: leaveTimer; interval: 150; onTriggered: if (centerSide.hovered === null) centerSide.shown = null }
++            x: Math.round(win.nl > 0 ? win.nl - 14 - width : (win.width - width) / 2)   // ostrůvek (−6) končí 8 px před výřezem
++            y: win.top + (win.pillH - 27) / 2
++            spacing: 2
++            onWidthChanged: Qt.callLater(win.layout)
++            Rectangle {
++                id: homeBtn
++                readonly property bool active: { const m = Hyprland.monitorFor(win.modelData); return !!m && !!m.activeWorkspace && m.activeWorkspace.id === 11 }
++                onActiveChanged: if (active) centerSide.activeItem = homeBtn
++                Component.onCompleted: if (active) centerSide.activeItem = homeBtn
++                width: 34; height: 27; radius: win.innerRad
++                color: "transparent"
++                Text {
++                    anchors.centerIn: parent
++                    text: Icons.g("house")
++                    color: TopBar.col.wsActivePlain ? (homeBtn.active ? win.acc("accent", "white") : TopBar.c("dim"))
++                         : centerSide.lit === homeBtn ? TopBar.c("bg") : TopBar.c("dim")
++                    Behavior on color { ColorAnimation { duration: 150 } }
++                    font { family: Icons.family; pixelSize: 17 }
++                }
++                MouseArea {
++                    id: homeMa
++                    anchors.fill: parent
++                    hoverEnabled: true
++                    onContainsMouseChanged: centerSide.hover(homeBtn, containsMouse)
++                    cursorShape: Qt.PointingHandCursor
++                    onClicked: Quickshell.execDetached(["hyprctl", "dispatch", homeBtn.active
++                        ? "hl.dsp.focus({ workspace = \"previous\" })" : "hl.dsp.focus({ workspace = 11 })"])
++                }
++            }
++            Gradient {
++                id: accGrad
++                orientation: Gradient.Horizontal
++                GradientStop { position: 0; color: win.acc("accent", "#c071eb") }
++                GradientStop { position: 1; color: win.acc("accent2", "#c071eb") }
++            }
+             Repeater {
+                 model: {
+-                    const ids = [1, 2, 3, 4, 5]
+-                    const add = w => { if (w && w.id > 0 && ids.indexOf(w.id) < 0) ids.push(w.id) }
++                    // Waybar: plochy 1–10 vždy (persistent-workspaces), domovská 11 má vlastní tlačítko
++                    const ids = TopBar.col.wsDots ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [1, 2, 3, 4, 5]
++                    const add = w => { if (w && w.id > 0 && w.id !== 11 && ids.indexOf(w.id) < 0) ids.push(w.id) }
+                     for (const t of Hyprland.toplevels.values) add(t.workspace)
+                     for (const m of Hyprland.monitors.values) add(m.activeWorkspace)
+                     const docked = Quickshell.screens.length > 1 && Quickshell.screens.some(s => s.name.startsWith("eDP"))
+@@ -114,20 +325,47 @@ Variants {
+                     readonly property bool windows: Hyprland.toplevels.values.some(t => t.workspace && t.workspace.id === modelData)
+                     readonly property bool active: { const m = Hyprland.monitorFor(win.modelData); return !!m && !!m.activeWorkspace && m.activeWorkspace.id === modelData }
+                     readonly property bool laptop: modelData === win.laptopWorkspace
+-                    readonly property color fg: active ? TopBar.c("hlFg") : windows ? TopBar.c("dim") : TopBar.c("off")
+-                    width: (laptop ? icon.implicitWidth : num.implicitWidth) + 20; height: 27; radius: 8
+-                    color: active ? TopBar.c("wsBg") : "transparent"
++                    // hyprtheme: aktivní plocha jako ve Waybaru – přechod akcentů (nebo jen barva akcentu u profilů
++                    // „bez pozadí“), plochy s okny světlejší, prázdné tlumené; u profilů s tečkami místo čísel tečky
++                    readonly property bool plain: TopBar.col.wsActivePlain === true
++                    readonly property bool dots: TopBar.col.wsDots === true
++                    // lit: stojí na něm barevné okénko (aktivní plocha, nebo ta pod myší)
++                    readonly property bool lit: plain ? active : centerSide.lit === ws
++                    onActiveChanged: if (active) centerSide.activeItem = ws
++                    Component.onCompleted: if (active) centerSide.activeItem = ws
++                    Component.onDestruction: { if (centerSide.activeItem === ws) centerSide.activeItem = null; centerSide.hover(ws, false) }
++                    readonly property color fg: lit ? (plain ? win.acc("accent", TopBar.c("hlFg")) : TopBar.c("bg"))
++                                              : windows ? TopBar.c("dim") : TopBar.c("off")
++                    width: dots ? (active && !plain ? 32 : 22) : (laptop ? icon.implicitWidth : num.implicitWidth) + (active && !plain ? 28 : 16)
++                    height: 27; radius: win.innerRad
++                    color: "transparent"
++                    Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
++                    // Tečky jako ve Waybaru (Nature): prázdná = kroužek, s okny = kroužek s tečkou, aktivní v barvě akcentu
++                    Rectangle {
++                        visible: ws.dots && !(ws.lit && !ws.plain)
++                        anchors.centerIn: parent
++                        width: 11; height: 11; radius: 5.5
++                        color: "transparent"
++                        border { width: 1.5; color: ws.fg }
++                        Rectangle {
++                            visible: ws.windows || ws.active
++                            anchors.centerIn: parent
++                            width: 5; height: 5; radius: 2.5
++                            color: ws.fg
++                        }
++                    }
+                     // Half while the drawer is over it, and on a screen without the focus (with more than one screen):
+                     // the bright one shows where the keyboard goes
+                     opacity: active && (drawer.open || !win.focused) ? 0.5 : 1
+                     BarText {
+                         id: num
+-                        visible: !ws.laptop
++                        visible: !ws.laptop && !ws.dots
+                         element: "workspaces"
+                         dpr: win.dpr
+                         x: Math.round((parent.width - implicitWidth) / 2 * win.dpr) / win.dpr
+                         text: { const w = Hyprland.workspaces.values.find(w => w.id === ws.modelData); return w && w.name ? w.name : ws.modelData }   // renamed: Launcher › Rename current space
+                         color: ws.fg
++                        Behavior on color { ColorAnimation { duration: 180 } }
+                     }
+                     Text {
+                         id: icon
+@@ -135,10 +373,14 @@ Variants {
+                         anchors.centerIn: parent
+                         text: Icons.g("laptop")
+                         color: ws.fg
++                        Behavior on color { ColorAnimation { duration: 180 } }
+                         font { family: Icons.family; pixelSize: Math.round(num.sz.size * 1.1) }
+                     }
+                     MouseArea {
++                        id: wsMa
+                         anchors.fill: parent
++                        hoverEnabled: true
++                        onContainsMouseChanged: centerSide.hover(ws, containsMouse)
+                         cursorShape: Qt.PointingHandCursor
+                         onClicked: Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({ workspace = " + ws.modelData + " })"])
+                     }
+@@ -196,17 +438,20 @@ Variants {
+         property var xs: []
+         property var tucked: []         // the modules' defs in the "…", in the bar's order
+         property real moreX: -1         // the "…"'s left edge; -1 = none
++        property real rightLeft: width  // hyprtheme: levý okraj pravého ostrůvku
+         readonly property real moreWidth: more.width
+         // The modules' x from the right edge leftwards, without the ones in drop (rep's indices) and with a "…" left of
+         // the rest if withMore; left = the leftmost edge used
+-        function place(order, drop, withMore) {
++        function place(order, drop, withMore, gap) {
++            if (gap === undefined) gap = 3
+             const nl = (width - notchWidth) / 2, nr = (width + notchWidth) / 2
+-            let cursor = width - 10, jumped = notchWidth <= 0
++            // hyprtheme: od vypínače doleva, jen napravo od výřezu (vlevo od něj jsou plochy); co se nevejde, jde do „…“
++            let cursor = width - win.edge - 6 - powerBtn.width - 2, jumped = true
+             const out = []
+             const put = w => {
+                 let x = cursor - w
+                 if (!jumped && x < nr) { jumped = true; cursor = nl - 6; x = cursor - w }
+-                cursor = x - 3
++                cursor = x - gap
+                 return Math.round(x * dpr) / dpr
+             }
+             for (let k = order.length - 1; k >= 0; k--) {
+@@ -215,11 +460,12 @@ Variants {
+                 out[i] = !m || !m.present || drop.indexOf(i) >= 0 ? 0 : put(m.width)
+             }
+             const mx = withMore ? put(moreWidth) : -1
+-            return { xs: out, more: mx, left: cursor + 3 }
++            return { xs: out, more: mx, left: cursor + gap }
+         }
+         function layout() {
+             const order = dragOrder.length === rep.count ? dragOrder : Array.from({ length: rep.count }, (_, i) => i)
+-            const limit = leftSide.x + leftSide.width + 12
++            // s výřezem začíná pravý ostrůvek 8 px za ním (zrcadlově k plochám vlevo), moduly 6 px uvnitř
++            const limit = win.nr > 0 ? win.nr + 14 : centerSide.x + centerSide.width + 20
+             const drop = []
+             let p = place(order, drop, false)
+             for (const i of order) {
+@@ -229,8 +475,14 @@ Variants {
+                 drop.push(i)
+                 p = place(order, drop, true)
+             }
++            // hyprtheme: zbylé místo u výřezu rozdělit do mezer mezi moduly (nejvýš 16 px), ať ostrůvek výřez lemuje
++            if (win.nr > 0 && drop.length === 0 && p.left > limit) {
++                const n = order.filter(i => { const m = rep.itemAt(i); return m && m.present }).length
++                if (n > 1) p = place(order, drop, false, Math.min(16, 3 + (p.left - limit) / (n - 1)))
++            }
+             xs = p.xs
+             moreX = p.more
++            rightLeft = p.more >= 0 ? p.more : p.left
+             const t = drop.map(i => rep.itemAt(i).def)
+             if (JSON.stringify(t) !== JSON.stringify(tucked)) tucked = t
+         }
+@@ -283,7 +535,26 @@ Variants {
+         }
+ 
+         Item {
+-            anchors.fill: parent
++            y: win.top; width: parent.width; height: win.pillH   // na střed ostrůvků
++            // Vypínač (Waybar custom/power): dialog vypnutí Nightdrive
++            Rectangle {
++                id: powerBtn
++                x: win.width - win.edge - 6 - width
++                anchors.verticalCenter: parent.verticalCenter
++                width: 34; height: 27; radius: win.innerRad
++                color: powMa.containsMouse ? win.alpha(win.acc("red", "#f18a74"), 0.18) : "transparent"
++                Text {
++                    anchors.centerIn: parent
++                    text: Icons.g("power"); color: win.acc("red", "#f18a74")
++                    font { family: Icons.family; pixelSize: 17 }
++                }
++                MouseArea {
++                    id: powMa
++                    anchors.fill: parent; hoverEnabled: true
++                    cursorShape: Qt.PointingHandCursor
++                    onClicked: Quickshell.execDetached(["qs", "ipc", "call", "power", "toggle"])
++                }
++            }
+             Repeater {
+                 id: rep
+                 model: TopBar.modules
+@@ -323,5 +594,70 @@ Variants {
+                 onClicked: x => bar.menuClicked("overflow", x, win.modelData)
+             }
+         }
++
++        // hyprtheme: indikátor diktování (F5, Voxtype) pod výřezem uprostřed, jako na macOS. Stav čte ze souboru, který
++        // Voxtype zapisuje: idle / recording / transcribing. Kliky propouští, klávesnici nebere.
++        PanelWindow {
++            id: dictWin
++            screen: win.modelData
++            readonly property string state: dictState.text().trim()
++            readonly property bool live: dictLive.text().trim() === "live"      // průběžný diktát (dictate-live)
++            visible: live || state === "recording" || state === "transcribing" || state === "streaming"
++            anchors { top: true }
++            margins { top: Theme.barHeight + 6 }
++            implicitWidth: dictRow.width + 34
++            implicitHeight: 40
++            color: "transparent"
++            exclusionMode: ExclusionMode.Ignore
++            WlrLayershell.layer: WlrLayer.Overlay
++            WlrLayershell.namespace: "nightdrive-menu"     // stejné rozmazání pozadí jako menu lišty
++            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
++            mask: Region {}
++            FileView {
++                id: dictLive
++                path: Quickshell.env("XDG_RUNTIME_DIR") + "/voxtype-live"
++                watchChanges: true; onFileChanged: reload(); printErrors: false
++                onLoadFailed: setText("")
++            }
++            FileView {
++                id: dictState
++                path: Quickshell.env("XDG_RUNTIME_DIR") + "/voxtype/state"
++                watchChanges: true; onFileChanged: reload(); printErrors: false
++            }
++            Rectangle {
++                anchors.fill: parent
++                radius: height / 2
++                color: win.acc("pillBg", "#e0101014")
++                border { width: 1; color: dictWin.state === "transcribing" && !dictWin.live ? win.acc("pillBorder", "transparent") : win.alpha("#ff5f57", 0.55) }
++                Row {
++                    id: dictRow
++                    anchors.centerIn: parent
++                    spacing: 10
++                    // nahrávání: červená tečka, která dýchá; přepis: tři tečky v barvě profilu
++                    Rectangle {
++                        anchors.verticalCenter: parent.verticalCenter
++                        visible: dictWin.live || dictWin.state !== "transcribing"
++                        width: 10; height: 10; radius: 5; color: "#ff5f57"
++                        SequentialAnimation on opacity {
++                            running: dictWin.visible && (dictWin.live || dictWin.state !== "transcribing"); loops: Animation.Infinite
++                            NumberAnimation { to: 0.25; duration: 650; easing.type: Easing.InOutSine }
++                            NumberAnimation { to: 1; duration: 650; easing.type: Easing.InOutSine }
++                        }
++                    }
++                    Text {
++                        anchors.verticalCenter: parent.verticalCenter
++                        text: Icons.g("mic"); color: dictWin.state === "transcribing" ? win.acc("accent", TopBar.c("fg")) : TopBar.c("fg")
++                        font { family: Icons.family; pixelSize: 17 }
++                    }
++                    BarText {
++                        anchors.verticalCenter: parent.verticalCenter
++                        element: "text"; dpr: win.dpr
++                        text: dictWin.live ? "Diktuji  ·  F5 pro konec" + (dictWin.state === "transcribing" ? "  ·  píšu…" : "")
++                            : dictWin.state === "transcribing" ? "Přepisuji…" : "Nahrávám  ·  F5 pro konec"
++                        color: TopBar.c("fg")
++                    }
++                }
++            }
++        }
+     }
+ }
+diff --git a/config/quickshell/BarModule.qml b/config/quickshell/BarModule.qml
+index 166af3f..c5c8599 100644
+--- a/config/quickshell/BarModule.qml
++++ b/config/quickshell/BarModule.qml
+@@ -23,7 +23,9 @@ Item {
+     // asks for its state every second meanwhile, so the animation ends soon after
+     readonly property var frames: icon.split("|")
+     property int frame: 0
+-    readonly property string shownIcon: frames[frame % frames.length]
++    // hyprtheme: notifikace jako zvoneček (při „nerušit“ přeškrtnutý) místo ≡
++    readonly property string shownIcon: name === "notifications" && frames[0] === "menu" ? (Notifs.dnd ? "bell-off" : "bell")
++                                                                                       : frames[frame % frames.length]
+     Timer { running: mod.frames.length > 1; interval: 350; repeat: true; onTriggered: mod.frame++ }
+     Timer { running: mod.frames.length > 1 || mod.pulsing; interval: 1000; repeat: true; onTriggered: TopBar.refresh(mod.name) }
+     readonly property string label: st && st.text ? st.text : ""
+@@ -49,13 +51,13 @@ Item {
+     MicLevel { id: micLevel; active: mod.isMic; steps: Math.round(mod.isz.size * mod.dpr) }
+ 
+     readonly property var isz: TopBar.size(name)
+-    readonly property int pad: 8
++    readonly property int pad: 6   // hyprtheme: 8 → 6, ať se budíky vejdou napravo od výřezu
+     readonly property int gap: 5
+     readonly property color fg: open || active ? TopBar.c("hlFg")
+                               : cls === "off" ? TopBar.c("off")
+                               : cls === "warning" ? Theme.warning
+                               : cls === "critical" ? Theme.danger
+-                              : TopBar.c("fg")
++                              : TopBar.c("m:" + name) || TopBar.c("fg")   // hyprtheme: barva modulu jako ve Waybaru
+     function snap(v) { return Math.round(v * dpr) / dpr }
+ 
+     height: 27
+@@ -118,6 +120,7 @@ Item {
+             color: mod.fg
+             dpr: mod.dpr
+             font.letterSpacing: mod.def.spacing || 0   // modules.jsonc "spacing"
++            font.bold: mod.name === "calendar"         // hyprtheme: hodiny tučně jako ve Waybaru (#clock)
+             x: mod.snap(mod.icon ? img.x + img.width + mod.gap : (mod.width - implicitWidth) / 2)
+         }
+     }
+@@ -172,7 +175,7 @@ Item {
+         onReleased: if (moving) { moving = false; mod.moveEnded() }
+         onCanceled: if (moving) { moving = false; mod.moveEnded() }
+         onClicked: mouse => {
+-            if (mouse.button === Qt.LeftButton) { if (mod.hasMenu && !cmd) mod.leftClicked(mod.mapToItem(null, mod.width / 2, 0).x) }
++            if (mouse.button === Qt.LeftButton) { if (cmd) return; if (mod.hasMenu) mod.leftClicked(mod.mapToItem(null, mod.width / 2, 0).x); else if (mod.def.left) TopBar.run(mod.def.left, mod.name) }
+             else if (mouse.button === Qt.RightButton && mod.def.right) TopBar.run(mod.def.right, mod.name)
+             else if (mouse.button === Qt.MiddleButton && mod.def.middle) TopBar.run(mod.def.middle, mod.name)
+         }
+diff --git a/config/quickshell/DisplayMenu.qml b/config/quickshell/DisplayMenu.qml
+index 9d7f8b7..ddba84f 100644
+--- a/config/quickshell/DisplayMenu.qml
++++ b/config/quickshell/DisplayMenu.qml
+@@ -12,6 +12,8 @@ Column {
+ 
+     property real screen: -1         // -1 = no display backlight (a VM)
+     property real pending: -1
++    property real keys: -1           // keyboard backlight 0..1, -1 = none (a desktop)
++    property real pendingKeys: -1
+     property string night: ""        // on | off
+     property var displays: []        // [{ name, desc, scale, opts: [{ value, size }] }]
+     property var rates: ({})         // { output: { chosen: hz or "auto", hz: [...] } } (display rates)
+@@ -22,16 +24,16 @@ Column {
+     readonly property string mirrorScript: Quickshell.env("HOME") + "/.local/bin/mirroring"
+     signal close()
+ 
+-    function refresh() { briProc.running = true; nightProc.running = true; mirrorProc.running = true }
++    function refresh() { briProc.running = true; keysProc.running = true; nightProc.running = true; mirrorProc.running = true }
+     Component.onCompleted: { refresh(); displayProc.running = true; ratesProc.running = true }
+     Timer { interval: 3000; repeat: true; running: true; onTriggered: m.refresh() }
+ 
+     Timer {
+         id: apply; interval: 60
+         onTriggered: {
+-            if (m.pending < 0) return
+-            Quickshell.execDetached(["brightnessctl", "-c", "backlight", "-n2", "set", Math.round(m.pending * 100) + "%"])
+-            m.pending = -1
++            if (m.pending >= 0) Quickshell.execDetached(["brightnessctl", "-c", "backlight", "-n2", "set", Math.round(m.pending * 100) + "%"])
++            if (m.pendingKeys >= 0) Quickshell.execDetached(["brightnessctl", "-d", "*kbd_backlight*", "set", Math.round(m.pendingKeys * 100) + "%"])
++            m.pending = -1; m.pendingKeys = -1
+         }
+     }
+     Sh {
+@@ -44,6 +46,15 @@ Column {
+             m.screen = f.length >= 4 ? parseInt(f[3]) / 100 : -1
+         }
+     }
++    Sh {
++        id: keysProc
++        command: ["brightnessctl", "-m", "-d", "*kbd_backlight*"]
++        onResult: text => {
++            if (keysSlider.pressed || m.pendingKeys >= 0) return
++            const f = text.trim().split(",")
++            m.keys = f.length >= 4 ? parseInt(f[3]) / 100 : -1
++        }
++    }
+     Sh {
+         id: nightProc
+         script: '"$HOME/.config/hypr/scripts/nightlight" status'
+@@ -84,7 +95,7 @@ Column {
+ 
+     MenuHeader { width: parent.width; title: "Display" }
+ 
+-    MenuSection { visible: m.screen >= 0; title: "Brightness" }
++    MenuSection { visible: m.screen >= 0 || m.keys >= 0; title: "Brightness" }
+     Row {
+         visible: m.screen >= 0
+         width: parent.width
+@@ -115,6 +126,37 @@ Column {
+             font { family: Theme.font; pixelSize: 13 }
+         }
+     }
++    // Keyboard backlight: the same row as the screen's above it
++    Row {
++        visible: m.keys >= 0
++        width: parent.width
++        spacing: 12
++        Text {
++            id: kbdIcon
++            width: 22
++            anchors.verticalCenter: parent.verticalCenter
++            horizontalAlignment: Text.AlignHCenter
++            text: Icons.g("keyboard")
++            color: Theme.text
++            font { family: Icons.family; pixelSize: 18 }
++        }
++        Slider {
++            id: keysSlider
++            width: parent.width - kbdIcon.width - kbdPct.width - 24
++            anchors.verticalCenter: parent.verticalCenter
++            value: Math.max(0, m.keys)
++            onMoved: v => { m.keys = v; m.pendingKeys = v; if (!apply.running) apply.start() }
++        }
++        Text {
++            id: kbdPct
++            width: 44
++            anchors.verticalCenter: parent.verticalCenter
++            horizontalAlignment: Text.AlignRight
++            text: Math.round(Math.max(0, m.keys) * 100) + "%"
++            color: Theme.text
++            font { family: Theme.font; pixelSize: 13 }
++        }
++    }
+     // Night light: laid out like the brightness row above it (the moon under the sun), with a switch on the right
+     Item {
+         id: nightRow
+diff --git a/config/quickshell/Theme.qml b/config/quickshell/Theme.qml
+index cde1c45..8fc6b34 100644
+--- a/config/quickshell/Theme.qml
++++ b/config/quickshell/Theme.qml
+@@ -33,6 +33,6 @@ Singleton {
+     readonly property color ok:      "#9ece6a"
+     readonly property color launcherBg: c.launcherBg || "#f7171822"   // the terminals' background and opacity (`nightdrive theme set background`)
+     readonly property string font:   "JetBrains Mono"
+-    readonly property int barHeight: 37                           // the top bar (Bar.qml)
++    readonly property int barHeight: 44                           // the top bar (Bar.qml); hyprtheme: ostrůvky jako Waybar (7 + 32 + 5)
+     readonly property int notchWidth: 190                         // about the MacBook's notch (14", scale 2), centred on the top edge
+ }
+diff --git a/config/topbar/modules.jsonc b/config/topbar/modules.jsonc
+index 8b683db..d321b13 100644
+--- a/config/topbar/modules.jsonc
++++ b/config/topbar/modules.jsonc
+@@ -7,6 +7,7 @@
+ //   status    optional: another command printing the state (default ~/.config/topbar/scripts/status <name>)
+ //   menu      optional: the menu to open on a left click, if not <Name>Menu.qml ("" = none)
+ //   right, middle  optional: shell commands for a right / middle click (the module updates right after)
++//   left      optional: a shell command for a left click, for a module without a menu
+ //   spacing   optional: letter spacing of its text in px (- = tighter)
+ //   needs     optional: an optional part's id (plugins.txt); without it installed the module isn't run or listed
+ //             (a plugin folder's module, plugins/<id>/module.jsonc, has its own id as needs, and these keys too:

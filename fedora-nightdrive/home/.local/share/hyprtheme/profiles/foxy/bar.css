@@ -1,0 +1,14 @@
+/* Foxy: kulaté bubliny, teplá oranžová, tyrkysový doplněk */
+.modules-left, .modules-center, .modules-right {
+    background: {{bg:rgba:0.72}};
+    border: 2px solid {{accent:rgba:0.30}};
+}
+#workspaces button.active {
+    background: {{accent}};
+    color: {{bg}};
+    border-radius: 999px;
+}
+#custom-home.active { background: {{accent}}; color: {{bg}}; border-radius: 999px; }
+#custom-logo { color: {{accent}}; }
+#custom-profile { color: {{accent2}}; }
+#clock { color: {{accent}}; }

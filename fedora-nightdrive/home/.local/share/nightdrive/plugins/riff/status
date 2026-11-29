@@ -1,0 +1,5 @@
+#!/bin/bash
+# Riff's top bar module: off (dimmed) when it isn't running, active while it plays
+. ~/.config/topbar/scripts/emit
+pgrep -x riff >/dev/null || { emit music "" off; exit; }
+[[ $(playerctl -p dev.diegovsky.Riff status 2>/dev/null) == Playing ]] && emit music "" active || emit music ""

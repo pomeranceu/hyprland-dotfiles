@@ -1,0 +1,19 @@
+/* Hack: lesklý černý pruh se stříbrným textem, jemná světlá linka, hranaté prvky */
+window#waybar {
+    background: linear-gradient(180deg, rgba(46, 50, 55, 0.95), rgba(8, 9, 11, 0.95));
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+}
+* { color: {{accent2}}; }
+.modules-left, .modules-center, .modules-right { background: transparent; border: none; border-radius: 0; padding: 0 2px; }
+#custom-logo, #custom-user, #custom-profile, #clock, #custom-music { color: {{accent}}; }
+#workspaces button { border-radius: 0; color: {{accent2}}; }
+#workspaces button.empty { color: {{accent3}}; }
+#workspaces button.active {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08));
+    color: #ffffff;
+    border-radius: 0;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+#custom-home.active { background: rgba(255, 255, 255, 0.18); color: #ffffff; border-radius: 0; }
+#custom-logo, #custom-user, #custom-home, #custom-profile, #custom-music, #clock { border-radius: 0; }

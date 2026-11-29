@@ -2,6 +2,8 @@
 
 Moje Hyprland prostředí pro Arch Linux. Je postavené na **hyprtheme**, sadě designových profilů. Jedním příkazem se přepne všechno najednou: tapeta, barevná paleta odvozená z tapety, Hyprland, Waybar, widgety na ploše, Kitty, prompt (oh-my-posh), fastfetch, wofi a GTK akcenty.
 
+> **Fedora Asahi Remix (MacBook):** stejné prostředí nad Nightdrive je ve složce [`fedora-nightdrive/`](fedora-nightdrive/README.md).
+
 ## Instalace
 
 ```bash

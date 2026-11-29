@@ -1,0 +1,123 @@
+#!/usr/bin/python3 -I
+"""bar-detail cpu|memory|temperature – podrobnosti pro menu budíků v liště (~/.config/quickshell/local/*Menu.qml).
+
+Jeden řádek JSON. Procesy se sčítají podle aplikace (všechny procesy Firefoxu jsou jeden řádek), CPU je vytížení za
+poslední 0,5 s (ne průměr od spuštění jako v ps), 100 % = jedno jádro.
+"""
+import json, os, sys, time
+
+PAGE = os.sysconf("SC_PAGE_SIZE")
+TICK = os.sysconf("SC_CLK_TCK")
+CORES = os.cpu_count() or 1
+# Jména, pod kterými se aplikace hlásí, na čitelné názvy
+NAMES = {"firefox-bin": "Firefox", "firefox": "Firefox", "chromium-browser": "Chromium", "chrome": "Chrome",
+         "Isolated Web Co": "Firefox", "Web Content": "Firefox", "WebExtensions": "Firefox", "Privileged Cont": "Firefox",
+         "RDD Process": "Firefox", "Socket Process": "Firefox", "Utility Process": "Firefox", "qs": "Quickshell (lišta)",
+         "claude": "Claude Code", "kitty": "kitty", "Hyprland": "Hyprland", "python3": "Python"}
+
+
+def procs():
+    out = {}
+    for pid in os.listdir("/proc"):
+        if not pid.isdigit():
+            continue
+        try:
+            with open(f"/proc/{pid}/stat") as f:
+                s = f.read()
+            name = s[s.index("(") + 1:s.rindex(")")]
+            rest = s[s.rindex(")") + 2:].split()
+            ticks = int(rest[11]) + int(rest[12])          # utime + stime
+            rss = int(rest[21]) * PAGE
+            if name in ("python3", "python") :              # widgety, skripty: podle skriptu
+                try:
+                    argv = open(f"/proc/{pid}/cmdline").read().split("\0")
+                    script = next((a for a in argv[1:] if a.endswith(".py") or "/" in a), "")
+                    if script:
+                        name = os.path.basename(script).removesuffix(".py")
+                except OSError:
+                    pass
+            out[int(pid)] = (name, ticks, rss)
+        except (OSError, ValueError, IndexError):
+            continue
+    return out
+
+
+def grouped(sort):
+    a = procs()
+    time.sleep(0.5)
+    b = procs()
+    apps = {}
+    for pid, (name, ticks, rss) in b.items():
+        app = "Jádro systému" if name.startswith(("kworker", "irq/", "ksoftirq", "rcu_", "migration", "kthreadd")) else NAMES.get(name, name)
+        cpu = (ticks - a[pid][1]) / TICK / 0.5 * 100 if pid in a else 0.0
+        g = apps.setdefault(app, {"name": app, "cpu": 0.0, "rss": 0, "n": 0})
+        g["cpu"] += cpu
+        g["rss"] += rss
+        g["n"] += 1
+    rows = [g for g in apps.values() if g["rss"] > 0 or g["cpu"] > 0]
+    rows.sort(key=lambda g: g[sort], reverse=True)
+    for g in rows:
+        g["cpu"] = round(g["cpu"], 1)
+    return rows[:8]
+
+
+def meminfo():
+    m = {}
+    for line in open("/proc/meminfo"):
+        k, v = line.split(":")
+        m[k] = int(v.split()[0]) * 1024
+    return m
+
+
+def cpu_total():
+    def snap():
+        v = list(map(int, open("/proc/stat").readline().split()[1:]))
+        return sum(v), v[3] + v[4]
+    t1, i1 = snap(); time.sleep(0.3); t2, i2 = snap()
+    return round(100 * (1 - (i2 - i1) / max(1, t2 - t1)))
+
+
+def temps():
+    out = []
+    for h in sorted(os.listdir("/sys/class/hwmon")):
+        d = f"/sys/class/hwmon/{h}"
+        try:
+            chip = open(f"{d}/name").read().strip()
+        except OSError:
+            continue
+        for f in sorted(os.listdir(d)):
+            if f.startswith("temp") and f.endswith("_input"):
+                try:
+                    c = int(open(f"{d}/{f}").read()) / 1000
+                except (OSError, ValueError):
+                    continue
+                try:
+                    label = open(f"{d}/{f[:-6]}_label").read().strip()
+                except OSError:
+                    label = {"nvme": "SSD", "macsmc_battery": "Baterie", "tas2764": "Reproduktor"}.get(chip, chip)
+                label = {"WiFi/BT Module Temp": "Wi-Fi/BT modul", "Charge Regulator Temp": "Nabíjení",
+                         "NAND Flash Temperature": "Úložiště (NAND)", "Battery Hotspot": "Baterie",
+                         "Composite": "SSD"}.get(label, label)
+                if 0 < c < 150 and label != "temp":
+                    out.append({"label": label, "c": round(c, 1)})
+    # stejná čidla (4× reproduktor) jednou, nejteplejší
+    seen = {}
+    for t in out:
+        if t["label"] not in seen or t["c"] > seen[t["label"]]["c"]:
+            seen[t["label"]] = t
+    return sorted(seen.values(), key=lambda t: t["c"], reverse=True)
+
+
+what = sys.argv[1] if len(sys.argv) > 1 else ""
+if what == "memory":
+    m = meminfo()
+    used = m["MemTotal"] - m["MemAvailable"]
+    print(json.dumps({"used": used, "total": m["MemTotal"], "cached": m.get("Cached", 0) + m.get("Buffers", 0),
+                      "swapUsed": m["SwapTotal"] - m["SwapFree"], "swapTotal": m["SwapTotal"], "top": grouped("rss")}))
+elif what == "cpu":
+    load = open("/proc/loadavg").read().split()[:3]
+    print(json.dumps({"cpu": cpu_total(), "cores": CORES, "load": load, "top": grouped("cpu")}))
+elif what == "temperature":
+    print(json.dumps({"temps": temps()}))
+else:
+    sys.exit(__doc__)

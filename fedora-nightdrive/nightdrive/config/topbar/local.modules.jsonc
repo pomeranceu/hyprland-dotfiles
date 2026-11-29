@@ -1,0 +1,7 @@
+// Budíky z Archu (Waybar: custom/cpu, custom/memory, custom/temperature): stav ~/.local/share/hyprtheme/bin/bar-status,
+// klik otevře menu s podrobnostmi (~/.config/quickshell/local/CpuMenu.qml, MemoryMenu.qml, TemperatureMenu.qml)
+[
+  { "name": "cpu",         "interval": 3,  "status": "~/.local/share/hyprtheme/bin/bar-status cpu",         "spacing": -0.3 },
+  { "name": "memory",      "interval": 5,  "status": "~/.local/share/hyprtheme/bin/bar-status memory",      "spacing": -0.3 },
+  { "name": "temperature", "interval": 10, "status": "~/.local/share/hyprtheme/bin/bar-status temperature", "spacing": -0.3 }
+]

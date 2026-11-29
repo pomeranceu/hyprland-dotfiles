@@ -1,0 +1,16 @@
+/* Crimson: jeden souvislý pruh, zlatá linka, karmínová aktivní plocha */
+window#waybar {
+    background: {{bg:rgba:0.80}};
+    border: 1px solid {{gold:rgba:0.35}};
+    border-radius: 6px;
+}
+.modules-left, .modules-center, .modules-right { background: transparent; border: none; }
+#workspaces button { font-family: "JetBrainsMono Nerd Font Propo", serif; }
+#workspaces button.active {
+    background: {{accent:rgba:0.85}};
+    color: {{fg}};
+    box-shadow: inset 0 -2px {{gold}};
+}
+#custom-home.active { background: {{accent:rgba:0.85}}; color: {{fg}}; box-shadow: inset 0 -2px {{gold}}; }
+#clock { color: {{gold}}; }
+#custom-logo { color: {{accent}}; }

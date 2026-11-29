@@ -1,0 +1,1 @@
+-- Výřez do schránky je zpátky na ⌘⇧S (20-keys.lua, na Home 40-home.lua). Shift+Option+S už nic nedělá.

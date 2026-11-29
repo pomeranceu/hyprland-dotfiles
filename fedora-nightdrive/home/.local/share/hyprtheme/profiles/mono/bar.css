@@ -1,0 +1,10 @@
+/* Mono: hranaté krabičky s tenkým rámečkem, aktivní plocha inverzně */
+.modules-left, .modules-center, .modules-right {
+    background: {{bg:rgba:0.88}};
+    border: 1px solid {{fg:rgba:0.35}};
+    border-radius: 0;
+}
+#workspaces button { border-radius: 0; }
+#workspaces button.active { background: {{fg}}; color: {{bg}}; border-radius: 0; }
+#custom-home.active { background: {{fg}}; color: {{bg}}; border-radius: 0; }
+#custom-logo, #custom-profile, #clock { color: {{fg}}; }

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# theme-menu – výběr designového profilu přes wofi
+source "$HOME/.local/share/hyprtheme/lib/common.sh"
+cur=$(ht_current_profile)
+list=""
+for d in "$HT_PROFILES"/*/; do
+    n=$(basename "$d")
+    icon=$(grep -E '^ICON=' "$d/profile.env" | cut -d= -f2- | tr -d '"')
+    desc=$(grep -E '^DESCRIPTION=' "$d/profile.env" | cut -d= -f2- | tr -d '"')
+    mark=""; [[ "$n" == "$cur" ]] && mark="  ●"
+    list+="$icon  $n   —  $desc$mark"$'\n'
+done
+choice=$(printf '%s' "$list" | wofi --dmenu --prompt "Designový profil" --insensitive --width 520 --height 300 --cache-file /dev/null) || exit 0
+name=$(awk '{print $2}' <<< "$choice")
+[[ -n "$name" && -d "$HT_PROFILES/$name" ]] || exit 0
+"$HT_ROOT/bin/theme-apply" "$name" >> "$HOME/.cache/hyprtheme/apply.log" 2>&1
+command -v notify-send >/dev/null && timeout 2 notify-send -a hyprtheme "Profil $name" "Designový profil byl aplikován." 2>/dev/null || true

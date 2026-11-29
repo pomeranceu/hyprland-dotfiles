@@ -1,0 +1,21 @@
+/* Admin: plný tmavý pruh, tenká linka, hranaté prvky, akcent jen u aktivní plochy */
+window#waybar {
+    background: {{bg:rgba:0.96}};
+    border-bottom: 1px solid {{fg:rgba:0.12}};
+}
+.modules-left, .modules-center, .modules-right { background: transparent; border: none; border-radius: 0; padding: 0 2px; }
+#custom-logo, #custom-user, #custom-home, #custom-profile, #custom-music, #clock, #custom-date,
+#custom-cpu, #custom-memory, #custom-temperature, #backlight, #network, #bluetooth, #pulseaudio, #battery, #custom-power {
+    border-radius: 0;
+}
+#custom-cpu, #custom-memory, #custom-temperature, #backlight, #network, #bluetooth, #pulseaudio, #battery { color: {{fg_dim}}; }
+#workspaces button { border-radius: 0; }
+#workspaces button.active {
+    background: {{accent:rgba:0.12}};
+    color: {{accent}};
+    box-shadow: inset 0 -2px {{accent}};
+    border-radius: 0;
+}
+#custom-home.active { background: {{accent:rgba:0.12}}; color: {{accent}}; box-shadow: inset 0 -2px {{accent}}; border-radius: 0; }
+#custom-logo, #custom-profile { color: {{accent}}; }
+#clock { color: {{accent2}}; }

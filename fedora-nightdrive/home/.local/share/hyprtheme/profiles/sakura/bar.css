@@ -1,0 +1,12 @@
+/* Sakura: jemná záře a růžovo-levandulový přechod */
+.modules-left, .modules-center, .modules-right {
+    box-shadow: 0 2px 10px {{bg:rgba:0.35}};
+}
+.modules-center { border-color: {{accent:rgba:0.32}}; }
+#workspaces button { font-size: 14px; padding: 0 8px; }
+#workspaces button.active {
+    background: linear-gradient(90deg, {{accent}}, {{accent2}});
+    box-shadow: 0 0 10px {{accent:rgba:0.45}};
+}
+#custom-logo { color: {{accent}}; }
+#custom-profile { color: {{accent}}; }

@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# theme-restore [original|latest|<číslo>|<název zálohy>] [--yes]
+# Obnoví spravované konfigurace přesně do stavu vybrané zálohy.
+# Před obnovou vždy vytvoří zálohu aktuálního stavu ("pre-restore").
+set -euo pipefail
+source "$HOME/.local/share/hyprtheme/lib/common.sh"
+
+target="" yes=0
+for a in "$@"; do
+    case "$a" in
+        -y|--yes) yes=1 ;;
+        -h|--help) sed -n '2,4p' "$0" | sed 's/^# //'; exit 0 ;;
+        *) target="$a" ;;
+    esac
+done
+
+mapfile -t dirs < <(ht_backup_dirs)
+((${#dirs[@]})) || ht_die "Nenalezena žádná záloha v $HT_BACKUPS"
+
+if [[ -z "$target" ]]; then
+    theme-list 2>/dev/null || "$HT_ROOT/bin/theme-list"
+    read -rp "Kterou zálohu obnovit? (číslo / original / latest, Enter = zrušit): " target
+    [[ -n "$target" ]] || { echo "Zrušeno."; exit 0; }
+fi
+
+case "$target" in
+    original|ORIGINAL|puvodni|původní)
+        [[ -L "$HT_BACKUPS/ORIGINAL" ]] || ht_die "Odkaz ORIGINAL neexistuje."
+        src="$HT_BACKUPS/$(readlink "$HT_BACKUPS/ORIGINAL")" ;;
+    latest)
+        src="${dirs[-1]}" ;;
+    ''|*[!0-9]*)
+        src="$HT_BACKUPS/$target"; [[ -d "$src" ]] || src="$target" ;;
+    *)
+        (( target >= 1 && target <= ${#dirs[@]} )) || ht_die "Neplatné číslo zálohy: $target"
+        src="${dirs[target-1]}" ;;
+esac
+[[ -f "$src/meta.env" ]] || ht_die "Záloha nenalezena nebo neplatná: $src"
+
+ht_say "Ověřuji integritu zálohy $(basename "$src")…"
+( cd "$src" && sha256sum --quiet -c SHA256SUMS ) || ht_die "Kontrolní součty nesedí – obnova zrušena."
+if [[ -f "$src/files.tar.gz" ]]; then tar -tzf "$src/files.tar.gz" >/dev/null || ht_die "Archiv je poškozený."; fi
+
+printf '\n  Obnovit:  %s%s%s\n  Profil v záloze: %s\n  Tapeta: %s\n\n' \
+    "$c_bold" "$(basename "$src")" "$c_reset" "$(ht_meta "$src" PROFILE)" "$(ht_meta "$src" WALLPAPER)"
+if (( ! yes )); then
+    read -rp "Pokračovat? Aktuální stav se nejdřív zazálohuje. [a/N] " ans
+    [[ "$ans" =~ ^[aAyY]$ ]] || { echo "Zrušeno."; exit 0; }
+fi
+
+# 1) Záloha aktuálního stavu – aby šla vrátit i tahle obnova
+pre=$(ht_make_backup "pre-restore" | tail -1)
+ht_ok "Aktuální stav zazálohován: $(basename "$pre")"
+
+# 2) Odstranit současné verze spravovaných cest (přesunem do koše, ne mazáním)
+trash="$HT_TRASH/$(date +%Y-%m-%d_%H-%M-%S)"
+mkdir -p "$trash"
+for rel in "${HT_MANAGED_PATHS[@]}"; do
+    if [[ -e "$HOME/$rel" || -L "$HOME/$rel" ]]; then
+        mkdir -p "$trash/$(dirname "$rel")"
+        mv -- "$HOME/$rel" "$trash/$rel"
+    fi
+done
+
+# 3) Rozbalit obsah zálohy
+if [[ -f "$src/files.tar.gz" ]]; then
+    tar -C "$HOME" --acls --xattrs -xzpf "$src/files.tar.gz"
+fi
+
+# 4) Tapeta – pokud původní soubor mezitím zmizel, vrátit kopii ze zálohy
+wp=$(ht_meta "$src" WALLPAPER)
+if [[ -n "$wp" && ! -f "$wp" && -d "$src/wallpaper" ]]; then
+    mkdir -p "$(dirname "$wp")"
+    cp -a "$src/wallpaper/$(basename "$wp")" "$wp" && ht_ok "Tapeta vrácena na $wp"
+fi
+
+ht_ok "Soubory obnoveny. (Nahrazené verze leží v $trash)"
+
+# 5) Znovu načíst desktop
+ht_say "Načítám Hyprland, Waybar, tapetu a Kitty…"
+ht_reload_desktop
+ht_ok "Hotovo. Nově otevřené terminály použijí obnovený shell a prompt."
+echo "  Vrácení této obnovy:  theme-restore $(basename "$pre")"

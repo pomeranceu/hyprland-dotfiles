@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+# theme-apply <profil> [--wallpaper OBRÁZEK] [--free] [--backup] [--no-reload]
+#   Přepne celý desktop na designový profil: tapeta, paleta odvozená z tapety,
+#   Hyprland, Waybar, widgety, Kitty, prompt, fastfetch, wofi, GTK akcenty.
+#   --wallpaper  použije jinou tapetu (paleta se odvodí z ní)
+#   --colors-from OBRÁZEK  barvy z jiného obrázku než tapeta (např. ponechat barvy profilu)
+#   --free       barvy čistě z tapety, bez barevného zaměření profilu
+#   --backup     vynutí zálohu před změnou (první přepnutí zálohuje vždy)
+set -euo pipefail
+source "$HOME/.local/share/hyprtheme/lib/common.sh"
+GEN="$HT_ROOT/lib/hyprtheme.py"
+
+profile="" wall="" colors_from="" free=0 force_backup=0 reload=1
+while (($#)); do
+    case "$1" in
+        --wallpaper|-w) wall="$2"; shift 2 ;;
+        --colors-from) colors_from="$2"; shift 2 ;;
+        --free) free=1; shift ;;
+        --backup) force_backup=1; shift ;;
+        --no-reload) reload=0; shift ;;
+        -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -*) ht_die "Neznámý přepínač: $1" ;;
+        *) profile="$1"; shift ;;
+    esac
+done
+if [[ -z "$profile" ]]; then
+    [[ -f "$HT_STATE/current-profile" ]] && profile=$(<"$HT_STATE/current-profile") || profile=sakura
+fi
+pdir="$HT_PROFILES/$profile"
+[[ -f "$pdir/profile.env" ]] || ht_die "Profil '$profile' neexistuje. Dostupné: $(ls "$HT_PROFILES" | tr '\n' ' ')"
+
+# ---------------------------------------------------------------- profil ----
+keys=$(grep -oE '^[A-Z_]+=' "$pdir/profile.env" | tr -d '=')
+set -a; source "$pdir/profile.env"; set +a
+for k in $keys; do export "HT_$k=${!k}"; done
+export HT_NAME="$profile"
+# logo ve fastfetchi: textový duch (výchozí) nebo obrázek přes kitty grafiku (FF_LOGO=cesta.png)
+if [[ -n "${FF_LOGO:-}" ]]; then
+    export HT_FF_LOGO_TYPE="kitty-direct" HT_FF_LOGO_SRC="${FF_LOGO/#\~/$HOME}" HT_FF_LOGO_SIZE="${FF_LOGO_SIZE:-\"width\": 20, \"height\": 13,}"
+else
+    export HT_FF_LOGO_TYPE="${FF_LOGO_TXT_TYPE:-file}" HT_FF_LOGO_SRC="${FF_LOGO_TXT:-~/.local/share/hyprtheme/assets/logos/ghost.txt}" HT_FF_LOGO_SIZE=""
+fi
+export HT_FF_LOGO_SIZE_HOME="${FF_LOGO_SIZE_HOME:-$HT_FF_LOGO_SIZE}"
+export HT_FF_LOGO_PAD_HOME="${FF_LOGO_PAD_HOME:-1}"
+# vzhled terminálu (kitty) – profil může přepsat, výchozí = původní nastavení
+export HT_TERM_FONT="${TERM_FONT:-FantasqueSansM Nerd Font Mono}" HT_TERM_FONT_SIZE="${TERM_FONT_SIZE:-11.0}" \
+       HT_TERM_CURSOR="${TERM_CURSOR:-beam}" HT_TERM_TABS="${TERM_TABS:-round}" HT_TERM_PADDING="${TERM_PADDING:-10 14}"
+export HT_MATRIX_COLOR="${MATRIX_COLOR:-cyan}"
+[[ "${HOME_MATRIX:-0}" == 1 ]] && export HT_HOME_MATRIX_LUA=true || export HT_HOME_MATRIX_LUA=false
+
+wp="${wall:-$WALLPAPER}"
+wp="${wp/#\~/$HOME}"
+if [[ ! -f "$wp" ]]; then
+    ht_warn "Tapeta '$wp' neexistuje – ponechávám současnou."
+    wp=$(ht_current_wallpaper)
+fi
+[[ -f "$wp" ]] || ht_die "Nemám žádnou platnou tapetu."
+wp=$(realpath "$wp")
+
+ht_say "Profil ${c_bold}$profile${c_reset}  ·  tapeta $(basename "$wp")"
+
+# ----------------------------------------------------------------- záloha ----
+mkdir -p "$HT_STATE" "$HOME/.cache/hyprtheme"
+if [[ ! -f "$HT_STATE/current-profile" || $force_backup == 1 ]]; then
+    b=$(ht_make_backup "pre-apply-$profile" | tail -1)
+    ht_ok "Záloha před změnou: $(basename "$b")"
+fi
+
+# ------------------------------------------- jednorázové napojení (idempotentní) ----
+install_hooks() {
+    # Nightdrive: Hyprland načítá hyprtheme přes ~/.config/hypr/local.d/30-hyprtheme.lua (hyprland.lua se nemění)
+
+    # Nightdrive: kitty.conf je v repu, local.conf (ignorovaný gitem) se načítá jako poslední
+    local kc="$HOME/.config/kitty/local.conf"
+    if ! grep -qs "BEGIN HYPRTHEME" "$kc"; then
+        printf '\n# BEGIN HYPRTHEME – barvy, průhlednost a vzhled podle profilu (theme-apply)\ninclude %s\n# END HYPRTHEME\n' "$HT_STATE/kitty.conf" >> "$kc"
+        ht_ok "Kitty: připojen hyprtheme.conf"
+    fi
+
+    local rc="$HOME/.bashrc"
+    if [[ -f "$rc" ]] && ! grep -q "BEGIN HYPRTHEME" "$rc"; then
+        python3 - "$rc" <<'PY'
+import re, sys
+p = sys.argv[1]; s = open(p).read()
+block = '''# BEGIN HYPRTHEME prompt – oh-my-posh téma podle profilu (původní: amro.omp.json)
+_omp_cfg="$HOME/.config/oh-my-posh/hyprtheme.omp.json"
+[[ -f "$_omp_cfg" ]] || _omp_cfg="$HOME/.config/oh-my-posh/amro.omp.json"
+command -v oh-my-posh >/dev/null && eval "$(oh-my-posh init bash --config "$_omp_cfg")"; unset _omp_cfg
+# END HYPRTHEME prompt'''
+pat = re.compile(r'^eval "\$\(oh-my-posh init bash --config [^\n]*\)"\s*$', re.M)
+if pat.search(s):
+    s = pat.sub(lambda m: "# " + m.group(0) + "   # (nahrazeno blokem HYPRTHEME níže)\n" + block, s, count=1)
+else:
+    s += "\n" + block + "\n"
+s += '''
+# BEGIN HYPRTHEME greeting – fastfetch při otevření okna Kitty
+# vypnutí: GREETING=0 v ~/.config/hyprtheme/settings.env
+if [[ -n "$KITTY_WINDOW_ID" && -z "$HYPRTHEME_GREETED" ]] && command -v fastfetch >/dev/null \\
+   && ! grep -qs '^GREETING=0' "$HOME/.config/hyprtheme/settings.env"; then
+    export HYPRTHEME_GREETED=1
+    fastfetch
+    if [[ -f "$HOME/.cache/hyprtheme/notice" ]]; then cat "$HOME/.cache/hyprtheme/notice"; rm -f "$HOME/.cache/hyprtheme/notice"; fi
+fi
+# END HYPRTHEME greeting
+'''
+open(p, "w").write(s)
+PY
+        ht_ok "Bash: prompt + uvítání napojeny (aliasy a funkce beze změny)"
+    fi
+
+    if [[ ! -f "$HT_STATE/settings.env" ]]; then
+        cat > "$HT_STATE/settings.env" <<'EOF'
+# hyprtheme – osobní nastavení (zachová se při přepínání profilů)
+# Město pro počasí (prázdné = podle časového pásma, tj. Praha). Např. WEATHER_CITY="Brno"
+WEATHER_CITY=""
+# Případně přesné souřadnice:
+# WEATHER_LAT=50.08
+# WEATHER_LON=14.42
+# Uvítací fastfetch v nových oknech Kitty (1 = zapnuto, 0 = vypnuto)
+GREETING=1
+EOF
+    fi
+}
+install_hooks
+
+# ---------------------------------------------------------------- paleta ----
+hues="${HUES:-}"; (( free )) && hues=""
+vivid=(); [[ "${VIVID:-0}" == 1 && $free == 0 ]] && vivid=(--vivid)
+ht_say "Odvozuji paletu z tapety…"
+[[ -z "$colors_from" && -z "$wall" ]] && colors_from="${COLORS_FROM:-}"
+cimg="${colors_from:-$wp}"; cimg="${cimg/#\~/$HOME}"; [[ -f "$cimg" ]] || ht_die "Obrázek pro barvy neexistuje: $cimg"
+sets=(); for kv in ${PALETTE_SET:-}; do sets+=(--set "$kv"); done   # pevné barvy z profilu (např. šedá)
+python3 "$GEN" palette "$cimg" --hues "$hues" "${vivid[@]}" "${sets[@]}" --out "$HT_STATE/palette.json"
+export HT_PALETTE="$HT_STATE/palette.json"
+
+# --------------------------------------------------------------- šablony ----
+T="$HT_ROOT/templates"
+R() { python3 "$GEN" render "$1" "$2"; }
+R "$T/hyprtheme.lua"            "$HT_STATE/hyprtheme.lua"
+R "$T/kitty.conf"               "$HT_STATE/kitty.conf"
+# Nightdrive: lištu kreslí Quickshell, barvy dostane z theme-nightdrive-sync (níže)
+R "$T/wofi.css"                 "$HOME/.config/wofi/style.css"
+# GTK barvy řeší Nightdrive (gtk-colors.css)
+R "$T/omp.json"                 "$HOME/.config/oh-my-posh/hyprtheme.omp.json"
+R "$T/fastfetch.jsonc"          "$HOME/.config/fastfetch/config.jsonc"
+R "$T/fastfetch-showcase.jsonc" "$HOME/.config/fastfetch/showcase.jsonc"
+R "$T/widgets.css"              "$HT_STATE/widgets.css"
+# profil bez barevných teček ve fastfetchi (FF_NO_COLORS=1)
+if [[ "${FF_NO_COLORS:-0}" == 1 ]]; then
+    python3 - "$HOME/.config/fastfetch/config.jsonc" "$HOME/.config/fastfetch/showcase.jsonc" <<'PY'
+import re, sys
+for f in sys.argv[1:]:
+    s = open(f).read()
+    s = re.sub(r',\s*"break",\s*\{ "type": "colors"[^\n]*\}', "", s)            # kompaktní výpis
+    s = re.sub(r',\s*\{\s*"type": "custom",\s*"format": "\{#bright_black\}●[^\n]*"\s*\}', "", s)  # řádek teček
+    s = s.replace("╰──── COLORS ─────────────╯", "╰─────────────────────────╯")
+    open(f, "w").write(s)
+PY
+fi
+cp "$pdir/widgets.json"         "$HT_STATE/widgets.json"
+
+printf '%s\n' "$profile" > "$HT_STATE/current-profile"
+printf '%s\n' "$wp" > "$HT_STATE/current-wallpaper"
+ht_ok "Konfigurace vygenerovány"
+
+# ---------------------------------------------------------------- reload ----
+if (( reload )) && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+    # Home terminály se znovu vytvoří s novými barvami
+    pkill -f -- '--class=home-fastfetch' 2>/dev/null || true
+    [[ "${HOME_MATRIX:-0}" == 1 ]] || pkill -f -- '--class=home-matrix' 2>/dev/null || true
+
+    # WALLPAPER_FIT=1 (profil): celý obrázek bez ořezu – doplnit okraj barvou rohu na poměr stran obrazovky
+    # (Nightdrive kreslí tapetu přes swaybg -m fill, ten ořezává; tapety z Archu mají jiný poměr než MacBook)
+    show="$wp"
+    if [[ "${WALLPAPER_FIT:-0}" == 1 ]]; then
+        read -r sw sh < <(hyprctl -j monitors 2>/dev/null | python3 -c 'import json,sys; m=json.load(sys.stdin)[0]; print(m["width"], m["height"])' 2>/dev/null)  || true
+        read -r iw ih < <(magick identify -format '%w %h' "$wp[0]" 2>/dev/null)  || true   # bez nového řádku vrací read 1 (set -e)
+        if [[ -n "${sw:-}" && -n "${iw:-}" ]]; then
+            fit="$HOME/.cache/hyprtheme/wall-fit-$profile.png"
+            ext=$(python3 -c "sw,sh,iw,ih=$sw,$sh,$iw,$ih; r=sw/sh; print(f'{iw}x{round(iw/r)}' if iw/ih > r else f'{round(ih*r)}x{ih}')")
+            bg=$(magick "$wp[0]" -format '%[pixel:p{0,0}]' info: 2>/dev/null)
+            magick "$wp[0]" -background "${bg:-black}" -gravity center -extent "$ext" "$fit" && show="$fit"
+        fi
+    fi
+    ht_set_wallpaper_live "$show"
+    # Živé použití bez `hyprctl reload` (reload s callbacky v Lua dokázal Hyprland zablokovat).
+    rm -f "$HOME/.cache/hyprtheme/lua-failed"
+    if ! timeout 6 hyprctl eval 'dofile(os.getenv("HOME") .. "/.config/hyprtheme/hyprtheme.lua")' >/dev/null 2>&1; then
+        ht_warn "Hyprland neodpověděl na eval – vzhled oken se projeví po dalším přihlášení."
+    fi
+    errs=$(timeout 4 hyprctl configerrors 2>/dev/null | grep -v '^\s*$' || true)
+    [[ -z "$errs" ]] || ht_warn "Hyprland hlásí: $errs"
+    "$HT_ROOT/bin/theme-nightdrive-sync" --no-eval || ht_warn "Barvy lišty Nightdrive se nepodařilo zapsat."
+    pkill -USR1 -x kitty 2>/dev/null || true
+    if pgrep -f "hyprtheme/widgets/desktop-widgets.py" >/dev/null; then
+        pkill -USR1 -f "hyprtheme/widgets/desktop-widgets.py" || true
+    elif ht_widgets_ok; then
+        setsid -f flock -n "$XDG_RUNTIME_DIR/hyprtheme-widgets.lock" python3 "$HT_ROOT/widgets/desktop-widgets.py" >>"$HOME/.cache/hyprtheme/widgets.log" 2>&1 </dev/null
+    fi
+    ht_ok "Desktop přenačten"
+fi
+ht_ok "Profil ${c_bold}$profile${c_reset} je aktivní.  (Nové terminály: nový prompt a fastfetch.)"

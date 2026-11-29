@@ -1,0 +1,6 @@
+/* hyprtheme · profil {{$NAME}} – akcentní barvy pro GTK3/GTK4 (libadwaita) aplikace */
+@define-color accent_color {{accent}};
+@define-color accent_bg_color {{accent}};
+@define-color accent_fg_color {{bg}};
+@define-color theme_selected_bg_color {{accent}};
+@define-color theme_selected_fg_color {{bg}};

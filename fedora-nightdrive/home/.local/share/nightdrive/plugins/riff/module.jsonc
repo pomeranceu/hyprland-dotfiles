@@ -1,0 +1,3 @@
+// Riff's top bar module (in Deck's old place): dimmed when Riff isn't running, highlighted while it plays
+{ "interval": 2, "menu": "", "left": "~/.config/hypr/scripts/focus-app riff dev.diegovsky.Riff",
+  "right": "playerctl -p dev.diegovsky.Riff play-pause", "before": "claude", "size": 16, "label": "Music (Riff)", "glyph": "music" }

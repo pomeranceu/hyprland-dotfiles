@@ -1,0 +1,29 @@
+#!/bin/bash
+# bar-status cpu|memory|temperature – stav modulů z Archu pro lištu Nightdrive (~/.config/topbar/local.modules.jsonc)
+# Vypíše jeden řádek JSON: {"icon": <Lucide>, "text": …, "class": …}
+case "${1:-}" in
+cpu)
+    # vytížení za 0,5 s z /proc/stat
+    read -r _ u1 n1 s1 i1 w1 q1 sq1 st1 _ < /proc/stat
+    sleep 0.5
+    read -r _ u2 n2 s2 i2 w2 q2 sq2 st2 _ < /proc/stat
+    busy=$(( (u2+n2+s2+q2+sq2+st2) - (u1+n1+s1+q1+sq1+st1) ))
+    idle=$(( (i2+w2) - (i1+w1) ))
+    pct=$(( (busy + idle) > 0 ? 100 * busy / (busy + idle) : 0 ))
+    cls=""; (( pct >= 90 )) && cls="critical" || { (( pct >= 70 )) && cls="warning"; }
+    printf '{"icon": "activity", "text": "%d%%", "class": "%s"}\n' "$pct" "$cls" ;;
+memory)
+    awk '/^MemTotal/{t=$2} /^MemAvailable/{a=$2} END{p=int(100*(t-a)/t); c=(p>=90?"critical":(p>=75?"warning":"")); printf "{\"icon\": \"memory-stick\", \"text\": \"%d%%\", \"class\": \"%s\"}\n", p, c}' /proc/meminfo ;;
+temperature)
+    # Apple Silicon nemá čidlo CPU v hwmon: nejvyšší z čidel SMC (NAND, nabíjení, Wi-Fi/BT modul)
+    max=0
+    for f in /sys/class/hwmon/hwmon*/temp*_input; do
+        [[ "$(cat "${f%/*}/name" 2>/dev/null)" == macsmc_hwmon ]] || continue
+        v=$(<"$f"); (( v > max )) && max=$v
+    done
+    t=$(( max / 1000 ))
+    cls=""; (( t >= 80 )) && cls="critical" || { (( t >= 65 )) && cls="warning"; }
+    (( t > 0 )) && printf '{"icon": "thermometer", "text": "%d°", "class": "%s"}\n' "$t" "$cls" || echo '{}' ;;
+*)
+    echo '{}' ;;
+esac

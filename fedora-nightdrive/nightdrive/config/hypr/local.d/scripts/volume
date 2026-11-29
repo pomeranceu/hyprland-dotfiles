@@ -1,0 +1,19 @@
+#!/bin/bash
+# volume up|down: hlasitost klávesami. Do 10 % po 1 %, výš po 5 % (z 5 % jinak jeden stisk spadl rovnou na 0).
+# Ztlumí se až na 0. Odtlumuje se jen to, co ztlumené je, a vždy PŘED změnou hlasitosti: zbytečné `set-mute 0` po ní
+# srazilo na filtru reproduktorů MacBooku (j314-convolver) hudbu o ~12 dB, dokud se hlasitost znovu nezměnila
+# (změřeno mikrofonem 28.11.2026). OSD jako dřív.
+sink=@DEFAULT_AUDIO_SINK@
+cur=$(wpctl get-volume $sink)
+v=$(awk '{ printf "%d", $2 * 100 + 0.5 }' <<<"$cur")
+muted=0; [[ $cur == *MUTED* ]] && muted=1
+case $1 in
+  up)   (( v < 10 )) && step=1 || step=5
+        (( muted )) && wpctl set-mute $sink 0
+        wpctl set-volume -l 1 $sink "$step%+" ;;
+  down) (( v <= 10 )) && step=1 || step=5
+        (( v - step <= 0 )) && { wpctl set-mute $sink 1; wpctl set-volume $sink 0; }   # na nule ztlumit
+        (( v - step > 0 )) && { (( muted )) && wpctl set-mute $sink 0; wpctl set-volume $sink "$step%-"; } ;;
+  *) echo "usage: volume up|down" >&2; exit 2 ;;
+esac
+qs ipc call osd volume >/dev/null 2>&1

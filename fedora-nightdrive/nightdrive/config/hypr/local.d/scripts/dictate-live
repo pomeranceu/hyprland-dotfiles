@@ -1,0 +1,120 @@
+#!/usr/bin/python3 -I
+"""dictate-live – průběžné diktování (F5 ťuknutím, dictate-tap): text se vepisuje po větách, zatímco mluvíš dál.
+
+Voxtype s českým modelem (Parakeet v3) přepisuje až celé nahrávky, proto se diktát stříhá v pauzách: tenhle skript
+souběžně poslouchá mikrofon a po řeči + krátkém tichu zavolá `dictate stop` (Voxtype kousek přepíše a vepíše) a hned
+`dictate start` (nahrává se dál). Bez pauzy se stříhá nejpozději po MAX_CHUNK s. Nahrávání už běží, když se spustí
+(dictate-tap ho zapnul stiskem); konec: soubor STOP (další ťuknutí) nebo SIGTERM.
+"""
+import array, math, os, signal, subprocess, sys, time
+
+HOME = os.environ["HOME"]
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+DICTATE = f"{HOME}/.config/hypr/scripts/dictate"
+STATE = f"{RUN}/voxtype/state"
+STOP = f"{RUN}/dictate-live-stop"
+FLAG = f"{RUN}/voxtype-live"          # lišta: indikátor „Diktuji“ po celou dobu, i mezi kousky
+PIDF = f"{RUN}/dictate-live.pid"
+
+SPEECH_DB = -42      # nad tím je řeč (šum MacBooku ~ -58 dBFS)
+MIN_SPEECH = 0.35    # s řeči, než má smysl kousek stříhat
+PAUSE = 0.6          # s ticha po řeči = konec věty: stříhá se hned
+TARGET = 2.5         # s: po tolika se stříhá v nejbližší mezeře mezi slovy (text naskakuje průběžně)
+WORD_GAP = 0.12      # s ticha = mezera mezi slovy
+MAX_CHUNK = 6        # s: nejpozději, i bez mezery
+FRAME = 320          # 20 ms při 16 kHz
+
+
+LOG = f"{RUN}/dictate-live.log"
+
+
+def log(*a):
+    with open(LOG, "a") as f:
+        print(time.strftime("%H:%M:%S") + f".{int(time.time() * 1000) % 1000:03d}", *a, file=f)
+
+
+def state():
+    try:
+        return open(STATE).read().strip()
+    except OSError:
+        return ""
+
+
+def dictate(cmd):
+    log("dictate", cmd, "| stav před:", state())
+    subprocess.run([DICTATE, cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def restart():
+    """Nový kousek: Voxtype může nové nahrávání odmítnout, dokud přepisuje – pak počkat na idle."""
+    deadline = time.time() + 6
+    while time.time() < deadline:
+        dictate("start")
+        time.sleep(0.15)
+        if state() == "recording" or os.path.exists(f"{RUN}/dictate-blocked"):
+            return
+        while state() == "transcribing" and time.time() < deadline:
+            time.sleep(0.05)
+
+
+def main():
+    open(PIDF, "w").write(str(os.getpid()))
+    log("=== start, stav:", state())
+    open(FLAG, "w").write("live\n")
+    for f in (STOP,):
+        if os.path.exists(f):
+            os.remove(f)
+    # --raw: jinak pw-record na stdout posílá Sun AU (big-endian) a ticho by vypadalo jako řev
+    rec = subprocess.Popen(["pw-record", "--raw", "--format", "s16", "--rate", "16000", "--channels", "1", "-"],
+                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    done = False
+
+    def finish(*_):
+        nonlocal done
+        done = True
+    signal.signal(signal.SIGTERM, finish)
+
+    speech = silence = chunk = 0.0
+    try:
+        while not done and not os.path.exists(STOP):
+            if os.path.exists(f"{RUN}/dictate-blocked"):      # ztlumený mikrofon: start nic nespustil
+                break
+            data = rec.stdout.read(FRAME * 2)
+            if not data:
+                break
+            a = array.array("h")
+            a.frombytes(data[:len(data) // 2 * 2])
+            rms = math.sqrt(sum(x * x for x in a) / max(1, len(a))) / 32768
+            db = 20 * math.log10(rms + 1e-9)
+            dt = len(a) / 16000
+            chunk += dt
+            if db > SPEECH_DB:
+                speech += dt
+                silence = 0.0
+            else:
+                silence += dt
+            cut = speech >= MIN_SPEECH and (silence >= PAUSE or (chunk >= TARGET and silence >= WORD_GAP)
+                                            or chunk >= MAX_CHUNK)
+            if int(chunk / dt) % 50 == 0:
+                log(f"úroveň {db:.0f} dB, řeč {speech:.1f}s, ticho {silence:.1f}s, kousek {chunk:.1f}s, stav {state()}")
+            if cut and state() == "recording":
+                log("STŘIH")
+                dictate("stop")          # Voxtype přepíše a vepíše tenhle kousek
+                t = time.time()
+                restart()                # a hned se nahrává dál
+                log(f"nahrává znovu za {time.time() - t:.2f}s, stav {state()}")
+                speech = silence = chunk = 0.0
+    finally:
+        rec.terminate()
+        # Konec: zbytek přepsat (byla-li v něm řeč), jinak nahrávání jen zastavit (Voxtype ticho nevepíše)
+        if state() == "recording":
+            dictate("stop")
+        for f in (FLAG, PIDF, STOP):
+            try:
+                os.remove(f)
+            except OSError:
+                pass
+
+
+if __name__ == "__main__":
+    main()

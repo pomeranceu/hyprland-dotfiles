@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# theme-wall <obrázek> | --pick | --random
+#   Nastaví tapetu v rámci aktuálního profilu a odvodí z ní nové barevné schéma
+#   (panel, widgety, terminál, okraje oken – vše podle nové tapety).
+set -euo pipefail
+source "$HOME/.local/share/hyprtheme/lib/common.sh"
+DIRS=("$HOME/Desktop/Pictures/Wallpaper" "$HOME/Pictures" "$HOME/Wallpapers" "$HOME/wallpapers" "$HOME/Downloads")
+list_walls() {
+    for d in "${DIRS[@]}"; do [[ -d "$d" ]] && find "$d" -maxdepth 3 -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -size +40k; done | sort -u
+}
+case "${1:-}" in
+    ""|-h|--help) sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --pick)
+        sel=$(list_walls | sed "s|^$HOME/|~/|" | wofi --dmenu --prompt "Tapeta → nové barvy" --insensitive --width 640 --height 460 --cache-file /dev/null) || exit 0
+        img="${sel/#\~/$HOME}" ;;
+    --random)
+        cur=$(cat "$HT_STATE/current-wallpaper" 2>/dev/null || true)
+        img=$(list_walls | grep -vxF "$cur" | shuf -n1) ;;
+    *) img="$1" ;;
+esac
+[[ -f "$img" ]] || ht_die "Soubor neexistuje: $img"
+exec "$HT_ROOT/bin/theme-apply" "$(ht_current_profile | grep -v '^(' || echo sakura)" --wallpaper "$img" --free

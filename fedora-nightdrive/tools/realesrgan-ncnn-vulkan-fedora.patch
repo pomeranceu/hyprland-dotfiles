@@ -1,0 +1,53 @@
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 1e7b71a..c759c53 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -12,7 +12,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
+ # set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /std:c++lastest")
+ # -------------- End  ------------------#
+ 
+-# set(CMAKE_EXE_LINKER_FLAGS "-static-libgcc -static-libstdc++")
++# set(CMAKE_EXE_LINKER_FLAGS "")
+ 
+ project(realesrgan-ncnn-vulkan)
+ 
+@@ -97,31 +97,7 @@ else()
+     message(WARNING "IPO is not supported: ${ipo_supported_output}")
+ endif()
+ 
+-if(USE_SYSTEM_NCNN)
+-    set(GLSLANG_TARGET_DIR "GLSLANG-NOTFOUND" CACHE PATH "Absolute path to glslangTargets.cmake directory")
+-    if(NOT GLSLANG_TARGET_DIR AND NOT DEFINED ENV{GLSLANG_TARGET_DIR})
+-        message(WARNING "GLSLANG_TARGET_DIR must be defined! USE_SYSTEM_NCNN will be turned off.")
+-        set(USE_SYSTEM_NCNN OFF)
+-    else()
+-        message(STATUS "Using glslang install located at ${GLSLANG_TARGET_DIR}")
+-
+-        find_package(Threads)
+-
+-        include("${GLSLANG_TARGET_DIR}/OSDependentTargets.cmake")
+-        include("${GLSLANG_TARGET_DIR}/OGLCompilerTargets.cmake")
+-        if(EXISTS "${GLSLANG_TARGET_DIR}/HLSLTargets.cmake")
+-            # hlsl support can be optional
+-            include("${GLSLANG_TARGET_DIR}/HLSLTargets.cmake")
+-        endif()
+-        include("${GLSLANG_TARGET_DIR}/glslangTargets.cmake")
+-        include("${GLSLANG_TARGET_DIR}/SPIRVTargets.cmake")
+-
+-        if (NOT TARGET glslang OR NOT TARGET SPIRV)
+-            message(WARNING "glslang or SPIRV target not found! USE_SYSTEM_NCNN will be turned off.")
+-            set(USE_SYSTEM_NCNN OFF)
+-        endif()
+-    endif()
+-endif()
++# local: modern glslang ships a CMake config; system ncnn pulls it in itself
+ 
+ if(USE_SYSTEM_NCNN)
+     find_package(ncnn)
+@@ -306,5 +282,5 @@ if(OPENMP_FOUND)
+     list(APPEND REALESRGAN_LINK_LIBRARIES ${OpenMP_CXX_LIBRARIES})
+ endif()
+ 
+-target_link_libraries(realesrgan-ncnn-vulkan ${REALESRGAN_LINK_LIBRARIES} -static-libstdc++)
++target_link_libraries(realesrgan-ncnn-vulkan ${REALESRGAN_LINK_LIBRARIES})
+ 

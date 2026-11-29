@@ -27,6 +27,7 @@ Skript zazálohuje každý soubor, který přepisuje, do `~/.dotfiles-backup-<da
 | ↳ `30-hyprtheme.lua` | Napojení hyprtheme (barvy, okraje, blur podle profilu) |
 | ↳ `40-home.lua` | Domovská plocha (⌘H): fastfetch a matrix, skrytý kurzor, vypnutý trackpad; screenshoty (⌘⇧S, ⌘⌥S, ⌘⌥⇧S) na chvíli zapnou myš |
 | ↳ `50-power.lua` | Na baterii 60 Hz, na nabíječce 120 Hz |
+| ↳ `60-watchers.lua` | Hlídače: indikátor mikrofonu/kamery podle PipeWire (`privacy-watch`), na baterii vypne Bluetooth po 10 min bez zařízení (`bt-idle-off`) |
 | ↳ `scripts/volume` | Hlasitost klávesami: do 10 % po 1 %, výš po 5 %; neodtlumuje zbytečně (to na Asahi srazilo hudbu o ~12 dB) |
 | `nightdrive/config/quickshell/local/`, `nightdrive/config/topbar/` | Budíky CPU, RAM a teploty v liště s menu |
 | `nightdrive/nightdrive-changes.patch` | Úpravy přímo v souborech Nightdrive (viz níže); základ: `nightdrive-base-commit` |
@@ -35,6 +36,9 @@ Skript zazálohuje každý soubor, který přepisuje, do `~/.dotfiles-backup-<da
 | `home/.config/xdg-desktop-portal/` | Secret portál přes gnome-keyring: flatpaky (Riff) si pamatují přihlášení |
 | `home/.config/wireplumber/`, `home/.config/asahi-audio/` | Reproduktory J314: rozsah hlasitosti −60 až +3 dB místo −42,5 až 0 dB (jen na J314) |
 | `home/.config/fastfetch/` | Výpis v terminálu (s ikonami) a na domovské ploše |
+| `home/.config/hyprtheme/` | Aktuální profil, paleta a nastavení hyprtheme (záloha stavu) |
+| `kernel-fairydust/` | Experimentální jádro s obrazem přes USB-C: konfigurace, instalace, návrat ([README](kernel-fairydust/README.md)) |
+| `tools/realesrgan-ncnn-vulkan-fedora.patch` | Úprava [Real-ESRGAN-ncnn-vulkan](https://github.com/xinntao/Real-ESRGAN-ncnn-vulkan) pro sestavení se systémovým ncnn na Fedoře (AI zvětšování fotek) |
 
 ### Úpravy v Nightdrive (`nightdrive-changes.patch`)
 

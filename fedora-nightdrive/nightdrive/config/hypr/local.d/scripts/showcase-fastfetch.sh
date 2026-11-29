@@ -17,11 +17,16 @@ pending=0
 trap 'pending=1' WINCH
 sleep 0.4    # okno dostane konečnou velikost
 render
+# Čekat bez buzení procesoru: jeden `sleep infinity`, `wait` ho přeruší až SIGWINCH (dřív se tu každých 0,3 s
+# spouštěl nový sleep – ~3 procesy za vteřinu pořád, i když Home nebyla vidět)
+sleep infinity & idle=$!
+trap 'kill $idle 2>/dev/null' EXIT
 while :; do
-    sleep 0.3 & wait $!
+    wait $idle
     if (( pending )); then
         pending=0
         sleep 0.15   # počkat, až se velikost ustálí
         render
     fi
+    kill -0 $idle 2>/dev/null || { sleep infinity & idle=$!; }
 done

@@ -705,7 +705,7 @@ index cde1c45..8fc6b34 100644
      readonly property int notchWidth: 190                         // about the MacBook's notch (14", scale 2), centred on the top edge
  }
 diff --git a/config/topbar/modules.jsonc b/config/topbar/modules.jsonc
-index 8b683db..d321b13 100644
+index 8b683db..70a9747 100644
 --- a/config/topbar/modules.jsonc
 +++ b/config/topbar/modules.jsonc
 @@ -7,6 +7,7 @@
@@ -716,3 +716,69 @@ index 8b683db..d321b13 100644
  //   spacing   optional: letter spacing of its text in px (- = tighter)
  //   needs     optional: an optional part's id (plugins.txt); without it installed the module isn't run or listed
  //             (a plugin folder's module, plugins/<id>/module.jsonc, has its own id as needs, and these keys too:
+@@ -25,8 +26,9 @@
+ //   class  optional: off (dimmed), warning (orange), critical (red), active (highlighted background), stale (faded)
+ // No icon and no text hides the module.
+ [
+-  { "name": "camera",        "interval": 2,  "first": true },
+-  { "name": "microphone",    "interval": 2,  "first": true },
++  // hyprtheme: kameru a mikrofon obnovuje local.d/scripts/privacy-watch při změně (PipeWire); 60 s = jen pojistka
++  { "name": "camera",        "interval": 60, "first": true },
++  { "name": "microphone",    "interval": 60, "first": true },
+   { "name": "claude",        "interval": 15, "right": "~/.config/topbar/scripts/claude-bar next", "middle": "xdg-open https://claude.ai/settings/usage" },
+   { "name": "system",        "interval": 3 },
+   { "name": "bluetooth",     "interval": 5,  "right": "blueman-manager" },
+diff --git a/config/topbar/scripts/privacy b/config/topbar/scripts/privacy
+index 56b1fbf..79f798a 100755
+--- a/config/topbar/scripts/privacy
++++ b/config/topbar/scripts/privacy
+@@ -8,6 +8,17 @@
+ #           using V4L2); devices without :capture: in udev (video decoders) aren't cameras
+ # An app's name is its desktop entry's Name (found by the program's file name), else what it calls itself.
+ set -uo pipefail
++# hyprtheme: mikrofon i kamera se ptají každé 2 s, každý zvlášť, a každé volání čte celé pw-dump (~85 ms CPU).
++# Výsledek mladší než 1,5 s se vrátí z mezipaměti: oba moduly si ho rozdělí, indikátor se nezpozdí.
++CACHE="${XDG_RUNTIME_DIR:-/tmp}/nightdrive-privacy.json"
++# Běží-li local.d/scripts/privacy-watch (hlídá PipeWire a při změně volá `privacy --fresh`), je mezipaměť vždy
++# aktuální a vrací se rovnou; bez něj platí 1,5 s.
++if [[ ${1:-} != --fresh && -s $CACHE ]]; then
++  watch_pid=$(cat "${XDG_RUNTIME_DIR:-/tmp}/privacy-watch.pid" 2>/dev/null)
++  if [[ -n $watch_pid ]] && kill -0 "$watch_pid" 2>/dev/null; then cat "$CACHE"; exit 0; fi
++  age=$(( $(date +%s%3N) - $(stat -c %.3Y "$CACHE" 2>/dev/null | tr -d . || echo 0) ))
++  if (( age >= 0 && age < 1500 )); then cat "$CACHE"; exit 0; fi
++fi
+ 
+ # Our own recorders, by node.name: the Volume menu's level meter (quickshell/VolumeMenu.qml)
+ OWN_NODES='["nightdrive-mic-meter"]'
+@@ -70,5 +81,7 @@ while IFS=$'\t' read -r kind given bin; do
+   if [[ $kind == mic ]]; then mic+=("$name"); else camera+=("$name"); fi
+ done < <(sort -u <<<"$streams")
+ 
+-jq -nc --arg mic "$(printf '%s\n' "${mic[@]}")" --arg camera "$(printf '%s\n' "${camera[@]}")" \
+-  '{mic: ($mic | split("\n") | map(select(. != "")) | unique), camera: ($camera | split("\n") | map(select(. != "")) | unique)}'
++out=$(jq -nc --arg mic "$(printf '%s\n' "${mic[@]}")" --arg camera "$(printf '%s\n' "${camera[@]}")" \
++  '{mic: ($mic | split("\n") | map(select(. != "")) | unique), camera: ($camera | split("\n") | map(select(. != "")) | unique)}')
++printf '%s\n' "$out" > "$CACHE.tmp" && mv "$CACHE.tmp" "$CACHE"
++printf '%s\n' "$out"
+diff --git a/config/topbar/scripts/status b/config/topbar/scripts/status
+index 98c2fc0..595f92e 100755
+--- a/config/topbar/scripts/status
++++ b/config/topbar/scripts/status
+@@ -59,7 +59,17 @@ case $kind in
+     info=$(upower -i "$dev" 2>/dev/null)
+     pct=$(grep -oP 'percentage:\s*\K[0-9]+' <<<"$info"); st=$(grep -oP 'state:\s*\K\S+' <<<"$info")
+     cls=
++    # hyprtheme: stav z jádra – UPower u baterie MacBooku (macsmc) hlásí při nabíjení „discharging“ (znaménko proudu)
++    for d in /sys/class/power_supply/*; do
++      [[ $(cat "$d/type" 2>/dev/null) == Battery && $(cat "$d/scope" 2>/dev/null) != Device ]] || continue
++      case $(cat "$d/status" 2>/dev/null) in
++        Charging) st=charging ;;
++        "Not charging"|Full) grep -qx 1 /sys/class/power_supply/*/online 2>/dev/null && st=plugged ;;   # připojeno, drží limit
++      esac
++      break
++    done
+     if [[ $st == charging ]]; then icon=battery-charging
++    elif [[ $st == plugged ]]; then icon=plug-zap
+     else
+       (( pct <= 10 )) && cls=critical || { (( pct <= 20 )) && cls=warning; }
+       if (( pct < 40 )); then icon=battery-low; elif (( pct < 60 )); then icon=battery-medium; else icon=battery-full; fi

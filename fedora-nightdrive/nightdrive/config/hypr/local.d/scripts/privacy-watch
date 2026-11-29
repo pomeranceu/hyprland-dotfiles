@@ -1,0 +1,104 @@
+#!/usr/bin/python3 -I
+"""privacy-watch – indikátor mikrofonu a kamery v liště podle událostí místo dotazování.
+
+Lišta Nightdrive se dřív každé 2 s (mikrofon i kamera zvlášť) ptala scripts/privacy, který pokaždé četl celé pw-dump
+(~85 ms CPU). Tenhle hlídač poslouchá `pw-dump --monitor` a sleduje jen nahrávací streamy (Stream/Input/Audio, Video/*)
+a jejich stav; ostatní změny (klienti, porty, hlasitost – ~5 zpráv/s) zahodí. Když se nahrávání změní, spustí
+`privacy --fresh` (zapíše mezipaměť) a řekne liště, ať ikony hned obnoví. Kameru otevřenou přímo (/dev/video*,
+mimo PipeWire) kontroluje levně každých 10 s. scripts/privacy vrací mezipaměť, dokud tenhle hlídač běží.
+"""
+import json, os, signal, subprocess, sys, time
+
+HOME = os.environ["HOME"]
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+PRIVACY = f"{HOME}/.config/topbar/scripts/privacy"
+PIDF = f"{RUN}/privacy-watch.pid"
+VIDEO_EVERY = 10
+
+
+def refresh():
+    subprocess.run([PRIVACY, "--fresh"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for m in ("microphone", "camera"):
+        subprocess.run(["qs", "ipc", "call", "bar", "refreshModule", m],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def video_openers():
+    """PID procesů, které mají otevřené /dev/video* (kromě PipeWire – ty jsou vidět jako streamy)."""
+    out = set()
+    for p in os.listdir("/proc"):
+        if not p.isdigit():
+            continue
+        try:
+            comm = open(f"/proc/{p}/comm").read().strip()
+            if comm in ("pipewire", "wireplumber"):
+                continue
+            for fd in os.listdir(f"/proc/{p}/fd"):
+                try:
+                    if os.readlink(f"/proc/{p}/fd/{fd}").startswith("/dev/video"):
+                        out.add(int(p))
+                        break
+                except OSError:
+                    pass
+        except OSError:
+            pass
+    return frozenset(out)
+
+
+def main():
+    open(PIDF, "w").write(str(os.getpid()))
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    nodes = {}                      # id -> (class, state, app) jen nahrávací streamy
+    sig = None
+    videos = video_openers()
+    last_video = time.time()
+    refresh()
+    mon = subprocess.Popen(["pw-dump", "--monitor", "--no-colors"], stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, text=True, bufsize=1)
+    dec = json.JSONDecoder()
+    buf = ""
+    try:
+        for line in mon.stdout:
+            buf += line
+            if line.rstrip() != "]":         # pw-dump píše každou dávku jako pole, konec = řádek "]"
+                continue
+            try:
+                batch, _ = dec.raw_decode(buf.strip())
+            except ValueError:
+                continue
+            finally:
+                buf = ""
+            for o in batch:
+                oid = o.get("id")
+                info = o.get("info")
+                if info is None:             # objekt zmizel
+                    nodes.pop(oid, None)
+                    continue
+                if o.get("type") != "PipeWire:Interface:Node":
+                    continue
+                props = info.get("props") or {}
+                cls = props.get("media.class", "")
+                if cls == "Stream/Input/Audio" or cls.startswith("Video/") or cls.startswith("Stream/Input/Video"):
+                    nodes[oid] = (cls, info.get("state"), props.get("application.name", ""))
+                elif oid in nodes and "media.class" in props:
+                    nodes.pop(oid, None)
+            now_sig = frozenset((k, v[0], v[1], v[2]) for k, v in nodes.items() if v[1] == "running")
+            if now_sig != sig:
+                sig = now_sig
+                refresh()
+            if time.time() - last_video >= VIDEO_EVERY:   # kamera mimo PipeWire (jen při nějaké zprávě…)
+                last_video = time.time()
+                v = video_openers()
+                if v != videos:
+                    videos = v
+                    refresh()
+    finally:
+        mon.terminate()
+        try:
+            os.remove(PIDF)
+        except OSError:
+            pass
+
+
+if __name__ == "__main__":
+    main()

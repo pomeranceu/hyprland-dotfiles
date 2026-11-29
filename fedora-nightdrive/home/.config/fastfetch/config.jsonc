@@ -1,27 +1,27 @@
-// hyprtheme · profil planetar – VYGENEROVÁNO (theme-apply). Kompaktní výpis pro terminál.
+// hyprtheme · profil violet – VYGENEROVÁNO (theme-apply). Kompaktní výpis pro terminál.
 {
   "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
   "logo": {
     "type": "file", 
     "source": "~/.local/share/hyprtheme/assets/logos/ghost.txt",
-    "color": { "1": "#fb99d2", "2": "#edeef3", "3": "#11121a", "4": "#aaadf0", "5": "#68d0f6", "6": "#f0c871" },
+    "color": { "1": "#c9adfd", "2": "#efedf5", "3": "#14101f", "4": "#df98d9", "5": "#98c4fd", "6": "#f0c871" },
     "padding": { "top": 1, "left": 2, "right": 3 }
   },
   "display": {
     "separator": "  ",
-    "color": { "keys": "#fb99d2", "title": "#fb99d2", "separator": "#464750", "output": "#edeef3" },
+    "color": { "keys": "#c9adfd", "title": "#c9adfd", "separator": "#494556", "output": "#efedf5" },
     "key": { "width": 11 }
   },
   "modules": [
-    { "type": "title", "format": "{##fb99d2}{user-name}{#}{##84858e}@{#}{##aaadf0}{host-name}{#}  {##f0c871}✦{#}" },
-    { "type": "custom", "format": "{##464750}──────────────────────────────{#}" },
-    { "type": "os",       "key": "󰣇  os",     "keyColor": "#fb99d2",  "format": "{name} {arch}" },
-    { "type": "kernel",   "key": "󰌽  kernel", "keyColor": "#fb99d2" },
-    { "type": "wm",       "key": "󰕴  wm",     "keyColor": "#aaadf0" },
-    { "type": "terminal", "key": "󰆍  term",   "keyColor": "#aaadf0" },
-    { "type": "shell",    "key": "󱆃  shell",  "keyColor": "#aaadf0" },
-    { "type": "packages", "key": "󰏖  pkgs",   "keyColor": "#68d0f6" },
-    { "type": "uptime",   "key": "󰅐  uptime", "keyColor": "#68d0f6" },
+    { "type": "title", "format": "{##c9adfd}{user-name}{#}{##878492}@{#}{##df98d9}{host-name}{#}  {##f0c871}󰧱{#}" },
+    { "type": "custom", "format": "{##494556}──────────────────────────────{#}" },
+    { "type": "os",       "key": "󰣇  os",     "keyColor": "#c9adfd",  "format": "{name} {arch}" },
+    { "type": "kernel",   "key": "󰌽  kernel", "keyColor": "#c9adfd" },
+    { "type": "wm",       "key": "󰕴  wm",     "keyColor": "#df98d9" },
+    { "type": "terminal", "key": "󰆍  term",   "keyColor": "#df98d9" },
+    { "type": "shell",    "key": "󱆃  shell",  "keyColor": "#df98d9" },
+    { "type": "packages", "key": "󰏖  pkgs",   "keyColor": "#98c4fd" },
+    { "type": "uptime",   "key": "󰅐  uptime", "keyColor": "#98c4fd" },
     { "type": "memory",   "key": "󰍛  ram",    "keyColor": "#f0c871" },
     { "type": "disk",     "key": "󰋊  disk",   "keyColor": "#f0c871", "folders": "/", "format": "{size-used} / {size-total} ({size-percentage})" },
     "break",

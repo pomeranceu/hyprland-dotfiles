@@ -1,0 +1,21 @@
+#!/bin/bash
+# bt-idle-off – na baterii vypne Bluetooth, když je 10 minut zapnutý a nic k němu není připojené (úspora rádia).
+# Na nabíječce nedělá nic. Zapnutí: menu Bluetooth v liště (nebo bluetoothctl power on); pak má zase 10 minut.
+# Jednou za minutu se podívá (bluetoothctl, ~20 ms), nic víc.
+IDLE=600
+AC=/sys/class/power_supply/macsmc-ac/online
+since=""
+while sleep 60; do
+    if [[ $(cat "$AC" 2>/dev/null) == 1 ]] || ! bluetoothctl show 2>/dev/null | grep -q 'Powered: yes'; then
+        since=""; continue
+    fi
+    if [[ -n $(bluetoothctl devices Connected 2>/dev/null) ]]; then
+        since=""; continue
+    fi
+    now=$(date +%s)
+    [[ -z $since ]] && since=$now
+    if (( now - since >= IDLE )); then
+        bluetoothctl power off >/dev/null 2>&1
+        since=""
+    fi
+done

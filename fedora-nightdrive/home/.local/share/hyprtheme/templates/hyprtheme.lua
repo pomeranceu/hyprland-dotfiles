@@ -7,7 +7,7 @@ HYPRTHEME = {
     profile     = "{{$NAME}}",
     home_matrix = {{$HOME_MATRIX_LUA}},
     matrix_color = "{{$MATRIX_COLOR}}",
-    -- okna Home (podíl obrazovky): 40-home.lua je podle toho umístí při otevření; pravidlo se stejným jménem
+    -- okna Home (podíl obrazovky): 95-home.lua je podle toho umístí při otevření; pravidlo se stejným jménem
     -- Hyprland po změně profilu nepřepíše
     home_ff = { x = {{$HOME_FF_X}}, y = {{$HOME_FF_Y}}, w = {{$HOME_FF_W}}, h = {{$HOME_FF_H}} },
     home_mx = { x = {{$HOME_MX_X}}, y = {{$HOME_MX_Y}}, w = {{$HOME_MX_W}}, h = {{$HOME_MX_H}} },

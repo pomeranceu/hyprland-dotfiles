@@ -1,0 +1,30 @@
+#!/bin/bash
+# Uvítací fastfetch v terminálu (blok HYPRTHEME greeting v ~/.bashrc). Kitty spouští tmux (kitty local.conf) a tmux
+# má allow-passthrough off (tmux.conf: přímo umístěný obrázek zasekával překreslování). V tmuxu se proto logo profilu
+# (stejný obrázek jako na Home) kreslí přes Unicode placeholdery kitty: obrázek jde do kitty jednou (passthrough jen
+# na tu chvíli a jen pro tenhle pane) a v tmuxu zůstane obyčejný text, který umí překreslit.
+# Placeholdery se skládají tady: kitten icat přidává pohyby kurzoru, které fastfetchi rozbijí rozložení.
+cfg=$HOME/.config/fastfetch/config.jsonc
+[[ -z $TMUX ]] && exec fastfetch
+
+line=$(grep -m1 '"kitty-direct"' "$cfg")
+src=$(sed -nE 's/.*"source": *"([^"]+)".*/\1/p' "$cfg" | head -1)
+w=$(sed -nE 's/.*"width": *([0-9]+).*/\1/p' <<<"$line")
+h=$(sed -nE 's/.*"height": *([0-9]+).*/\1/p' <<<"$line")
+# Diakritika řádku 0–19 (tabulka rowcolumn-diacritics z protokolu kitty)
+dia=(0305 030D 030E 0310 0312 033D 033E 033F 0346 034A 034B 034C 0350 0351 0352 0357 035B 0363 0364 0365)
+if [[ -n $line && -f $src && -n $w && -n $h ]] && (( h <= ${#dia[@]} )) && tmux set -p allow-passthrough on 2>/dev/null; then
+    id=$(( RANDOM % 254 + 1 ))   # id obrázku = barva popředí placeholderů (256 barev)
+    # přenos zvlášť: fastfetch by ho započítal do šířky loga a text by se zalomil
+    printf '\ePtmux;\e\e_Ga=T,q=2,f=100,t=f,U=1,c=%d,r=%d,i=%d;%s\e\e\\\e\\' "$w" "$h" "$id" "$(printf %s "$src" | base64 -w0)"
+    logo=
+    rest=$(printf "%$((w - 1))s" | sed 's/ /\xf4\x8e\xbb\xae/g')   # další buňky řádku: sloupec se odvodí z předchozí
+    for (( r = 0; r < h; r++ )); do
+        logo+=$(printf "\\e[38;5;%dm\\U10EEEE\\u${dia[r]}\\u0305%s\\e[39m" "$id" "$rest")   # řádek r, sloupec 0
+        (( r < h - 1 )) && logo+=$'\n'
+    done
+    fastfetch --logo-type data-raw --logo "$logo" --logo-width "$w" --logo-height "$h"
+    tmux set -p -u allow-passthrough
+    exit
+fi
+exec fastfetch   # profil s textovým logem (admin: Fedora, hack, nature…): to tmux ukáže beze změny

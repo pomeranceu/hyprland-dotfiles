@@ -1,5 +1,6 @@
 -- Domovská plocha (11, ⌘H) z Archu: fastfetch a matrix, skrytý kurzor, vypnutý touchpad, klávesy jen na odchod.
 -- Po přihlášení se otevře jako první. Okna potřebují fastfetch a cmatrix; dokud nejsou nainstalované, plocha je prázdná.
+-- Načítá se po 90-monitors.lua: jeho rebind() (hl.unbind) by jinak smazal ⌘1–⌘0 i z podmapy "showcase".
 
 local HOME      = os.getenv("HOME")
 local TRACKPAD  = "apple-spi-trackpad"   -- na Archu (MacBook Air 2015) bcm5974

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Výpis fastfetch v okně na domovské ploše (40-home.lua).
+# Výpis fastfetch v okně na domovské ploše (95-home.lua).
 # Okno se otevře malé a Hyprland ho teprve pak zvětší pravidlem: výpis se proto kreslí až po ustálení velikosti
 # a znovu při každé změně (SIGWINCH), jinak by začátek odjel nahoru. Dlouhé řádky se ořezávají, nezalamují do loga.
 export TERM=xterm-kitty

@@ -7,7 +7,7 @@ HYPRTHEME = {
     profile     = "neon",
     home_matrix = false,
     matrix_color = "cyan",
-    -- okna Home (podíl obrazovky): 40-home.lua je podle toho umístí při otevření; pravidlo se stejným jménem
+    -- okna Home (podíl obrazovky): 95-home.lua je podle toho umístí při otevření; pravidlo se stejným jménem
     -- Hyprland po změně profilu nepřepíše
     home_ff = { x = 0.03, y = 0.35, w = 0.45, h = 0.60 },
     home_mx = { x = 0.70, y = 0.60, w = 0.27, h = 0.33 },

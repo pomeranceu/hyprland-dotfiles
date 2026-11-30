@@ -1,0 +1,147 @@
+#!/bin/bash
+# ws-go N [MONITOR] – plocha N na displeji MONITOR (bez něj na tom s fokusem). Dva displeje, jedna sada ploch:
+#   N je na druhém displeji, jen terminály  → SDÍLENÍ: tenhle displej dostane vlastní okna stejných terminálů
+#                                             (tmux sezení, plocha "share-N"), každé ve velikosti svého displeje
+#   N je na druhém displeji, i jiné aplikace → ZRCADLENÍ: tenhle displej ukazuje druhý (zmenšený obraz)
+#   sdílí/zrcadlí se a volíš jinou plochu   → konec: displej, který se připojil, jde na N; když odchází ten
+#                                             původní, převezme plochu ten druhý
+#   jinak                                   → N na tomhle displeji
+#   ws-go mirror            zrcadlení ručně (⌘⌃M)
+#   ws-go mode [swap|separate|shared]  režim (menu Display › Dva displeje; bez něj další dokola, ⌘⌃D):
+#                           swap (výchozí): plochy všem, plocha z druhého displeje se s tou současnou prohodí
+#                           separate: každý displej své 1–9 (notebook uvnitř 21–29, v liště 1–9)
+#                           shared: stejná plocha na obou = sdílení terminálů / zrcadlení (viz nahoře)
+#   ws-go move N            okno s fokusem na plochu N (v režimu „své plochy“ té na displeji s fokusem; ⌘⇧N)
+#   ws-go share-add         nový terminál na sdílené ploše → kopie i na druhém displeji (90-monitors.lua)
+#   ws-go share-end-mirror  jiná aplikace na sdílené ploše → ze sdílení zrcadlení (90-monitors.lua)
+# Stav: ~/.local/state/nightdrive/mirror = "<zrcadlící> <zdroj>", ~/.local/state/nightdrive/share = "<kopie> <zdroj> <N>"
+n=${1:?usage: ws-go N [MONITOR] | mirror | mode | move N | share-add | share-end-mirror}
+mirrorf=$HOME/.local/state/nightdrive/mirror
+modef=$HOME/.local/state/nightdrive/ws-mode   # swap (výchozí, i bez souboru) | separate | shared
+mode=$(cat "$modef" 2>/dev/null); mode=${mode:-swap}
+LAPTOP=eDP-1; OFFSET=20                       # plochy notebooku v režimu „své plochy“: 21–29
+sharef=$HOME/.local/state/nightdrive/share
+mkdir -p "${mirrorf%/*}"
+# Zrcadlený displej se po reloadu hlásí jako nově připojený: Nightdrive by plochy přerovnal (90-monitors.lua to přeskočí)
+noarrange=${XDG_RUNTIME_DIR:-/tmp}/ws-go-noarrange
+reload() { date +%s > "$noarrange"; hyprctl reload >/dev/null; }
+mons=$(hyprctl -j monitors)
+clients() { hyprctl -j clients; }
+active_of() { jq -r --arg m "$1" '.[] | select(.name == $m) | .activeWorkspace.id' <<<"$mons"; }
+show() { hyprctl eval "hl.dispatch(hl.dsp.focus({ monitor = '$1' })); hl.dispatch(hl.dsp.focus({ workspace = $2, on_current_monitor = true }))" >/dev/null; }
+wait_mon() { for _ in $(seq 1 30); do hyprctl -j monitors | jq -e --arg m "$1" '.[] | select(.name == $m)' >/dev/null && return; sleep 0.1; done; }
+
+# tmux sezení okna kitty: klient tmuxu je potomek procesu kitty (přes ⌘Enter je mezi nimi ještě kitten)
+under() { local p=$1 i; for i in 1 2 3 4 5 6; do p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' '); [[ -z $p || $p == 1 ]] && return 1; [[ $p == "$2" ]] && return 0; done; return 1; }
+session_of_pid() { tmux list-clients -F '#{client_pid} #{session_name}' 2>/dev/null | while read -r cp s; do
+  under "$cp" "$1" && { echo "$s"; break; }; done; }
+sessions_on() { clients | jq -r --argjson w "$1" '.[] | select(.class == "kitty" and .workspace.id == $w) | .pid' |
+  while read -r p; do session_of_pid "$p"; done | sort -u; }
+others_on() { clients | jq -r --argjson w "$1" '[.[] | select(.workspace.id == $w and .class != "kitty")] | length'; }
+copies() { clients | jq -r '.[] | select(.class == "kitty-share") | .pid' | while read -r p; do session_of_pid "$p"; done | sort -u; }
+add_copies() {   # chybějící kopie terminálů z plochy $1 na plochu share-$1
+  local have s; have=$(copies)
+  for s in $(sessions_on "$1"); do
+    grep -qx "$s" <<<"$have" && continue
+    hyprctl eval "hl.exec_cmd('kitty --class kitty-share -e tmux attach -t $s', { workspace = 'name:share-$1 silent' })" >/dev/null
+  done
+}
+close_copies() { clients | jq -r '.[] | select(.class == "kitty-share") | .address' |
+  while read -r a; do hyprctl eval "hl.dispatch(hl.dsp.window.close({ window = 'address:$a' }))" >/dev/null; done; }
+
+start_mirror() { echo "$1 $2" > "$mirrorf"; reload; }
+end_mirror() { local m; read -r m _ < "$mirrorf"; rm -f "$mirrorf"; reload; wait_mon "$m"
+  reload   # ještě jednou s oběma displeji: poloha (notebook pod monitorem) se počítá z displejů při načtení
+  echo "$m"; }
+
+docked() { [[ $(jq length <<<"$mons") -gt 1 ]]; }
+# číslo plochy pro displej $2: v režimu „své plochy“ má notebook (s monitorem) 21–29
+map_ws() { if [[ $mode == separate && $2 == "$LAPTOP" && $1 -le 10 ]] && docked; then echo $(( OFFSET + $1 )); else echo "$1"; fi; }
+focused_mon() { jq -r '.[] | select(.focused) | .name' <<<"$mons"; }
+
+case $n in
+  mode)
+    to=${2:-$(case $mode in swap) echo separate ;; separate) echo shared ;; *) echo swap ;; esac)}
+    [[ $to == "$mode" ]] && exit 0
+    # z režimu „sdílené“: konec sdílení a zrcadlení
+    if [[ $mode == shared ]]; then
+      [[ -s $sharef ]] && { close_copies; rm -f "$sharef"; }
+      [[ -s $mirrorf ]] && end_mirror >/dev/null
+    fi
+    # z režimu „své plochy“: plochy notebooku 21–29 na 1–9 (prázdná plocha jen přečísluje, jinak se okna přidají)
+    if [[ $mode == separate ]]; then
+      for i in $(seq 1 9); do
+        w=$(( OFFSET + i )); hyprctl -j workspaces | jq -e --argjson w "$w" '.[] | select(.id == $w)' >/dev/null || continue
+        if hyprctl -j workspaces | jq -e --argjson i "$i" '.[] | select(.id == $i)' >/dev/null; then
+          hyprctl -j clients | jq -r --argjson w "$w" '.[] | select(.workspace.id == $w) | .address' | while read -r a; do
+            hyprctl eval "hl.dispatch(hl.dsp.window.move({ workspace = $i, follow = false, window = 'address:$a' }))" >/dev/null; done
+        else hyprctl eval "hl.dispatch(hl.dsp.workspace.change_id({ workspace = $w, id = $i }))" >/dev/null; fi
+      done
+      a=$(hyprctl -j monitors | jq -r --arg l "$LAPTOP" '.[] | select(.name == $l) | .activeWorkspace.id')
+      if [[ $a -gt $OFFSET && $a -lt $(( OFFSET + 10 )) ]]; then
+        b=$(( a - OFFSET ))
+        # ukazuje ji druhý displej: notebook na svou plochu 10, jinak by se prohodily a 2x zůstala na monitoru
+        hyprctl -j monitors | jq -e --arg l "$LAPTOP" --argjson b "$b" '.[] | select(.name != $l and .activeWorkspace.id == $b)' >/dev/null && b=10
+        show "$LAPTOP" "$b"
+      fi
+    fi
+    echo "$to" > "$modef"
+    case $to in
+      separate) docked && show "$LAPTOP" $(( OFFSET + 1 ))
+                notify-send -a Displeje -i video-display "Každý displej své plochy" "⌘1–9 přepíná jen displej, na kterém pracuješ" ;;
+      shared)   notify-send -a Displeje -i video-display "Sdílení a zrcadlení" "Stejná plocha na obou displejích: terminály se sdílí, jinak zrcadlení" ;;
+      *)        notify-send -a Displeje -i video-display "Prohazování ploch" "Plocha z druhého displeje se s tou současnou prohodí" ;;
+    esac
+    qs ipc call bar workspaces >/dev/null 2>&1
+    exit 0 ;;
+  move)
+    m=$(map_ws "${2:?usage: ws-go move N}" "$(focused_mon)")
+    hyprctl eval "hl.dispatch(hl.dsp.window.move({ workspace = $m }))" >/dev/null
+    exit 0 ;;
+  mirror)
+    if [[ -s $mirrorf ]]; then end_mirror >/dev/null
+    else ext=$(jq -r '.[] | select(.name != "eDP-1") | .name' <<<"$mons" | head -1); [[ -n $ext ]] && start_mirror "$ext" eDP-1; fi
+    exit 0 ;;
+  share-add)
+    [[ -s $sharef ]] || exit 0; read -r _ _ sn < "$sharef"
+    sleep 0.6   # nový kitty si teprve zakládá tmux sezení
+    add_copies "$sn"; exit 0 ;;
+  share-end-mirror)
+    [[ -s $sharef ]] || exit 0; read -r copy src _ < "$sharef"
+    close_copies; rm -f "$sharef"; start_mirror "$copy" "$src"; exit 0 ;;
+esac
+
+# Probíhá zrcadlení: jiná plocha ho ukončí
+if [[ -s $mirrorf ]]; then
+  read -r _ source < "$mirrorf"
+  [[ $(active_of "$source") == "$n" ]] && exit 0
+  mirror=$(end_mirror)
+  show "$mirror" "$n"
+  exit 0
+fi
+
+target=${2:-$(focused_mon)}
+
+# Prohazování / každý displej své plochy: jen plocha na displeji (Hyprland ji při on_current_monitor prohodí)
+if [[ $mode != shared ]]; then show "$target" "$(map_ws "$n" "$target")"; exit 0; fi
+
+# Probíhá sdílení: jiná plocha ho ukončí
+if [[ -s $sharef ]]; then
+  read -r copy src sn < "$sharef"
+  [[ $n == "$sn" ]] && exit 0
+  close_copies; rm -f "$sharef"
+  [[ $target == "$src" ]] && show "$copy" "$sn"   # odchází původní displej: sdílenou plochu převezme ten druhý
+  show "$target" "$n"
+  exit 0
+fi
+
+other=$(jq -r --arg t "$target" --argjson n "$n" '.[] | select(.name != $t and .activeWorkspace.id == $n) | .name' <<<"$mons" | head -1)
+if [[ -z $other ]]; then show "$target" "$n"; exit 0; fi
+if [[ $(others_on "$n") -gt 0 ]]; then start_mirror "$target" "$other"; exit 0; fi
+# terminál bez tmuxu (otevřený před zapnutím sdílení) se sdílet nedá: zrcadlení místo prázdné plochy
+kitties=$(clients | jq --argjson w "$n" '[.[] | select(.class == "kitty" and .workspace.id == $w)] | length')
+[[ $(sessions_on "$n" | grep -c .) -lt $kitties ]] && { start_mirror "$target" "$other"; exit 0; }
+# jen terminály (nebo nic): sdílení
+echo "$target $other $n" > "$sharef"
+hyprctl eval "hl.dispatch(hl.dsp.focus({ monitor = '$target' })); hl.dispatch(hl.dsp.focus({ workspace = 'name:share-$n', on_current_monitor = true }))" >/dev/null
+add_copies "$n"

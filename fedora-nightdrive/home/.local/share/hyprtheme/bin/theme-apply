@@ -98,7 +98,7 @@ s += '''
 if [[ -n "$KITTY_WINDOW_ID" && -z "$HYPRTHEME_GREETED" ]] && command -v fastfetch >/dev/null \\
    && ! grep -qs '^GREETING=0' "$HOME/.config/hyprtheme/settings.env"; then
     export HYPRTHEME_GREETED=1
-    fastfetch
+    "$HOME/.local/share/hyprtheme/bin/ff-greet"   # v tmuxu logo přes kitten icat (viz skript)
     if [[ -f "$HOME/.cache/hyprtheme/notice" ]]; then cat "$HOME/.cache/hyprtheme/notice"; rm -f "$HOME/.cache/hyprtheme/notice"; fi
 fi
 # END HYPRTHEME greeting

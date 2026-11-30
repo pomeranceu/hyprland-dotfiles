@@ -35,6 +35,9 @@ cp -an "$repo/home/Desktop/Pictures/Wallpaper/." "$HOME/Pictures/Wallpapers/"
 
 echo "==> Vrstva nad Nightdrive (git-ignorované local soubory v $nd)"
 (cd "$here/nightdrive/config" && find . -type f) | while IFS= read -r f; do put "$here/nightdrive/config/${f#./}" "$nd/config/${f#./}"; done
+# Domovská plocha se přejmenovala (načítá se po 90-monitors.lua): starý soubor by ji definoval podruhé
+old_home=$nd/config/hypr/local.d/40-home.lua
+[[ -e $old_home ]] && { backup "$old_home"; rm -f "$old_home"; }
 
 echo "==> Úpravy souborů Nightdrive (nightdrive-changes.patch)"
 if git -C "$nd" apply --check "$here/nightdrive/nightdrive-changes.patch" 2>/dev/null; then

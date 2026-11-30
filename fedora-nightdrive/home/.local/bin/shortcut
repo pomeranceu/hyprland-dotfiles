@@ -1,0 +1,83 @@
+#!/bin/bash
+# shortcut – vypíše, co jsem do systému přidal navíc nad Nightdrive (zkratky, příkazy, automatiky), s nadpisy.
+# Ručně psaný seznam: když přidáš zkratku do ~/dotfiles/config/hypr/local.d/, připiš ji i sem.
+# Řádek "## …" je nadpis, "# …" podnadpis.
+B=$'\e[1m' H=$'\e[1;36m' S=$'\e[1;35m' D=$'\e[2m' R=$'\e[0m'
+sed -E -e "s/^## (.*)/${H}━━ \1 ━━${R}/" -e "s/^# (.*)/${S}\1${R}/" \
+       -e "s/^  ([^ ].{0,22}[^ ])(   +)/  ${B}\1${R}\2/" -e "s/(\(.*\))$/${D}\1${R}/" <<'EOF' | ${PAGER_SHORTCUT:-cat}
+## Plochy a okna
+  ⌘1 … ⌘0                 plocha 1–10 na displeji, kde pracuješ (i z Home a z šuplíku)
+  ⌘⇧1 … ⌘⇧0               okno na plochu 1–10
+  ⌘⌥1 … ⌘⌥0               všechna okna plochy na plochu 1–10
+  ⌘ + kolečko myši         další / předchozí plocha
+  ⌥Tab                     předchozí plocha
+  ⌘H                       domovská plocha (Home) a zpátky
+  ⌘S                       skrytá plocha „magic“ (ukázat / schovat)
+  ⌘⇧M                      okno na skrytou plochu „magic“
+  ⌘F                       celá obrazovka
+  ⌘V                       okno plovoucí / zpět do mřížky
+  ⌘P                       pseudo-dlaždice
+  ⌘J                       otočit rozdělení (vedle sebe / pod sebou)
+  ⌘C, ⌥F4                  zavřít okno
+  ⌘M                       odhlásit (hyprshutdown)
+
+## Dva displeje
+  ⌘` , ⌘⌃↑ , ⌘⌃↓          fokus na druhý displej (↑ monitor, ↓ notebook)
+  ⌘⇧` , ⌘⇧⌃↑ , ⌘⇧⌃↓       okno na druhý displej
+  ⌘⌃M                      zrcadlení zapnout / vypnout (monitor ukazuje notebook)
+  ⌘⌃D                      režim ploch dokola: swap / separate / shared
+# Stejná plocha na obou displejích
+  jen terminály            sdílené: oba displeje mají vlastní okna stejných tmux sezení
+  i jiné aplikace          zrcadlení; jiná plocha ho zase ukončí
+
+## Aplikace
+  ⌘Q                       terminál (kitty, uvnitř neviditelný tmux)
+  ⌘E, F4, Launchpad        správce souborů (Dolphin, jinak Nautilus)
+  ⌘⇧F                      prohlížeč (LibreWolf, jinak výchozí)
+  klávesa hledání          výchozí prohlížeč
+  ⌘R, ⌘Space               spouštěč (hyprlauncher / wofi, jinak spouštěč Nightdrive)
+
+## Vzhled (hyprtheme)
+  ⌘⇧T                      menu témat
+  ⌘⇧W                      vybrat tapetu (barvy se odvodí z ní)
+  theme                    seznam témat
+  admin, crimson, foxy …   přepnout téma jménem (admin crimson foxy hack lofi love midnight mono
+                           nature neon planetar sakura sunset violet)
+  theme-wall               tapeta: obrázek | --pick | --random
+  theme-current            aktivní téma
+  theme-backup [štítek]    záloha celého vzhledu
+  theme-restore            obnova zálohy (original | latest | číslo | název)
+
+## Snímky obrazovky (i na Home)
+  ⌘⇧S                      výřez do schránky
+  ⌘⌥S                      okno do schránky
+  ⌘⌥⇧S                     celá obrazovka do schránky
+
+## Zvuk a diktování
+  hlasitost +/−            do 10 % po 1 %, výš po 5 %
+  F5 ťuknutí               diktování zapnout / vypnout (text se vepisuje po větách)
+  F5 podržení              diktuje, dokud držíš
+
+## Terminál (kitty)
+  ⌘.                       větší písmo (⌘- menší, ⌘0 původní)
+  Ctrl⇧\                   rozdělit vedle sebe
+  Ctrl⇧-                   rozdělit pod sebe
+  při otevření             fastfetch s obrázkem nebo logem tématu
+
+## Domovská plocha (Home, ⌘H)
+  fastfetch a matrix, skrytý kurzor, vypnutý trackpad; otevře se po přihlášení
+  ⌘1 … ⌘0, ⌘H, ⌥Tab        odchod z Home
+  ⌘Esc                     nouzový návrat na plochu 1
+
+## Příkazy
+  game-mode on|off|status  víc RAM pro hry (vypne diktování, EasyEffects, Ferry, widgety…)
+  ascii [neko|waifu|…]     náhodný anime obrázek jako barevné ASCII
+  shortcut                 tenhle přehled
+
+## Automaticky na pozadí
+  baterie                  Bluetooth se vypne po 10 min bez zařízení
+  úsporný režim            ikona listu v liště: nižší výkon, jas max 40 %, bez animací a blur
+  lišta                    budíky CPU, RAM a teploty s menu; indikátor mikrofonu / kamery
+  okna                     blur jen za terminály, ostatní okna neprůhledná
+  klávesnice               levý ⌘ a ⌥ prohozené (⌘ vedle Control), Caps Lock = Hyper
+EOF

@@ -38,6 +38,7 @@ Skript zazálohuje každý soubor, který přepisuje, do `~/.dotfiles-backup-<da
 | `home/.config/wireplumber/`, `home/.config/asahi-audio/` | Reproduktory J314: rozsah hlasitosti −60 až +3 dB místo −42,5 až 0 dB (jen na J314) |
 | `home/.config/fastfetch/` | Výpis v terminálu (s ikonami) a na domovské ploše |
 | `nightdrive/config/kitty/local.conf`, `home/.config/tmux/` | Každý terminál kitty běží v neviditelném tmuxu (sdílení na dvou displejích) |
+| `home/.local/bin/shortcut` | Příkaz `shortcut`: přehled všeho, co je tu navíc nad Nightdrive (zkratky, příkazy, automatiky) s nadpisy |
 | `home/.local/share/hyprtheme/bin/ff-greet` | Uvítací fastfetch: v tmuxu kreslí obrázek profilu přes Unicode placeholdery kitty, textová loga beze změny |
 | `home/.config/hyprtheme/` | Aktuální profil, paleta a nastavení hyprtheme (záloha stavu) |
 | `kernel-fairydust/` | Experimentální jádro s obrazem přes USB-C: konfigurace, instalace, návrat ([README](kernel-fairydust/README.md)) |

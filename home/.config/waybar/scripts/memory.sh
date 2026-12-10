@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source=sparkline.sh
 source "$HOME/.config/waybar/scripts/sparkline.sh"
 export LC_ALL=C
 read -r total available < <(awk '/^MemTotal:/ {t=$2} /^MemAvailable:/ {a=$2} END {print t,a}' /proc/meminfo)

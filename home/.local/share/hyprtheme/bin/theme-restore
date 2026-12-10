@@ -3,6 +3,7 @@
 # Obnoví spravované konfigurace přesně do stavu vybrané zálohy.
 # Před obnovou vždy vytvoří zálohu aktuálního stavu ("pre-restore").
 set -euo pipefail
+# shellcheck source=../lib/common.sh
 source "$HOME/.local/share/hyprtheme/lib/common.sh"
 
 target="" yes=0

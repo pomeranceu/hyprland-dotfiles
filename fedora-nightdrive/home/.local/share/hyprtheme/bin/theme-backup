@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # theme-backup [štítek] – vytvoří novou časově označenou zálohu současného stavu desktopu
 set -euo pipefail
+# shellcheck source=../lib/common.sh
 source "$HOME/.local/share/hyprtheme/lib/common.sh"
 case "${1:-}" in -h|--help) echo "Použití: theme-backup [štítek]"; exit 0;; esac
 mkdir -p "$HT_BACKUPS"

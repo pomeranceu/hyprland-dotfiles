@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # theme-menu – výběr designového profilu přes wofi
+# shellcheck source=../lib/common.sh
 source "$HOME/.local/share/hyprtheme/lib/common.sh"
 cur=$(ht_current_profile)
 list=""

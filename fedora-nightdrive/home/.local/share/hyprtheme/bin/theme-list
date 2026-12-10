@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # theme-list – zobrazí designové profily a dostupné zálohy
 set -euo pipefail
+# shellcheck source=../lib/common.sh
 source "$HOME/.local/share/hyprtheme/lib/common.sh"
 cur=$(ht_current_profile)
 printf '\n%s%s  Designové profily%s\n' "$c_bold" "$c_acc" "$c_reset"

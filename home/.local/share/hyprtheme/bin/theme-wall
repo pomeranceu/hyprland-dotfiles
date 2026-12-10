@@ -3,6 +3,7 @@
 #   Nastaví tapetu v rámci aktuálního profilu a odvodí z ní nové barevné schéma
 #   (panel, widgety, terminál, okraje oken – vše podle nové tapety).
 set -euo pipefail
+# shellcheck source=../lib/common.sh
 source "$HOME/.local/share/hyprtheme/lib/common.sh"
 DIRS=("$HOME/Desktop/Pictures/Wallpaper" "$HOME/Pictures" "$HOME/Wallpapers" "$HOME/wallpapers" "$HOME/Downloads")
 list_walls() {

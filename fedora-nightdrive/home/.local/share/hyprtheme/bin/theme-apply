@@ -7,6 +7,7 @@
 #   --free       barvy čistě z tapety, bez barevného zaměření profilu
 #   --backup     vynutí zálohu před změnou (první přepnutí zálohuje vždy)
 set -euo pipefail
+# shellcheck source=../lib/common.sh
 source "$HOME/.local/share/hyprtheme/lib/common.sh"
 GEN="$HT_ROOT/lib/hyprtheme.py"
 
@@ -174,12 +175,12 @@ if (( reload )) && [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
     show="$wp"
     if [[ "${WALLPAPER_FIT:-0}" == 1 ]]; then
         read -r sw sh < <(hyprctl -j monitors 2>/dev/null | python3 -c 'import json,sys; m=json.load(sys.stdin)[0]; print(m["width"], m["height"])' 2>/dev/null)  || true
-        read -r iw ih < <(magick identify -format '%w %h' "$wp[0]" 2>/dev/null)  || true   # bez nového řádku vrací read 1 (set -e)
+        read -r iw ih < <(magick identify -format '%w %h' "${wp}[0]" 2>/dev/null)  || true   # bez nového řádku vrací read 1 (set -e)
         if [[ -n "${sw:-}" && -n "${iw:-}" ]]; then
             fit="$HOME/.cache/hyprtheme/wall-fit-$profile.png"
             ext=$(python3 -c "sw,sh,iw,ih=$sw,$sh,$iw,$ih; r=sw/sh; print(f'{iw}x{round(iw/r)}' if iw/ih > r else f'{round(ih*r)}x{ih}')")
-            bg=$(magick "$wp[0]" -format '%[pixel:p{0,0}]' info: 2>/dev/null)
-            magick "$wp[0]" -background "${bg:-black}" -gravity center -extent "$ext" "$fit" && show="$fit"
+            bg=$(magick "${wp}[0]" -format '%[pixel:p{0,0}]' info: 2>/dev/null)
+            magick "${wp}[0]" -background "${bg:-black}" -gravity center -extent "$ext" "$fit" && show="$fit"
         fi
     fi
     ht_set_wallpaper_live "$show"

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck source=sparkline.sh
 source "$HOME/.config/waybar/scripts/sparkline.sh"
 export LC_ALL=C
 temp=$(sensors 2>/dev/null | awk '

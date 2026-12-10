@@ -1,0 +1,3 @@
+# relative "# shellcheck source=" paths are resolved from the script's own folder
+source-path=SCRIPTDIR
+external-sources=true
